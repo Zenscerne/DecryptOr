@@ -1,0 +1,379 @@
+/* Taken from zenscerne.xyz by tools/site/pack.mjs. */
+:root {
+    
+    --tileFade: radial-gradient(105% 95% at 92% 2%, rgba(10,10,11,0) 18%, rgba(10,10,11,.5) 52%, rgba(10,10,11,.8) 78%, rgba(10,10,11,.88) 100%);
+    
+    --wash1: #0a0a0b;
+    
+    --jT1: rgba(255,214,140,.92);
+    --jT2: rgba(226,232,244,.85);
+    --jT3: rgba(176,204,255,.92);
+    --jT4: rgba(206,184,255,.92);
+    --bA11: rgba(255,210,122,.1);
+    --bB306: rgba(200,220,255,.06);
+    --bB335: rgba(200,220,255,.35);
+    --bB50: rgba(206,222,255,0);
+    --bB522: rgba(206,222,255,.22);
+    --bB534: rgba(206,222,255,.34);
+    --bC105: rgba(159,214,255,.05);
+    --bC11: rgba(159,214,255,.1);
+    --bD67: rgba(6,6,8,.7);
+    --bD672: rgba(6,6,8,.72);
+    --bD894: rgba(8,8,10,.94);
+    --bD896: rgba(8,8,10,.96);
+    --bD898: rgba(8,8,10,.98);
+    --bD936: rgba(9,9,12,.36);
+    --bD94: rgba(9,9,12,.4);
+    --bD95: rgba(9,9,12,.5);
+    --bD956: rgba(9,9,12,.56);
+    --bD966: rgba(9,9,12,.66);
+    --bD972: rgba(9,9,12,.72);
+    --bD998: rgba(9,9,12,.98);
+    --bDA05: rgba(10,10,11,.05);
+    --bDA12: rgba(10,10,11,.12);
+    --bDA3: rgba(10,10,11,.3);
+    --bDA4: rgba(10,10,11,.4);
+    --bDA55: rgba(10,10,11,.55);
+    --bDA72: rgba(10,10,11,.72);
+    --bDB45: rgba(10,10,12,.45);
+    --bDB55: rgba(10,10,12,.55);
+    --bDB6: rgba(10,10,12,.6);
+    --bDB72: rgba(10,10,12,.72);
+    --bDC98: rgba(10,10,13,.98);
+    --bDE9: rgba(12,12,14,.9);
+    --bDF72: rgba(12,12,15,.72);
+    --bDF92: rgba(12,12,15,.92);
+    --bDG96: rgba(14,14,18,.96);
+    --bDH97: rgba(16,16,20,.97);
+    --bDI95: rgba(20,20,24,.95);
+    --bDJ9: rgba(22,22,28,.9);
+    --bDJ94: rgba(22,22,28,.94);
+    --bG107: rgba(159,230,184,.07);
+    --bG108: rgba(159,230,184,.08);
+    --bG114: rgba(159,230,184,.14);
+    --bK05: rgba(0,0,0,.05);
+    --bK06: rgba(0,0,0,.06);
+    --bK07: rgba(0,0,0,.07);
+    --bK16: rgba(0,0,0,.16);
+    --bK2: rgba(0,0,0,.2);
+    --bK34: rgba(0,0,0,.34);
+    --bK35: rgba(0,0,0,.35);
+    --bK36: rgba(0,0,0,.36);
+    --bN0: rgba(236,237,238,0);
+    --bN01: rgba(236,237,238,.01);
+    --bN012: rgba(236,237,238,.012);
+    --bN015: rgba(236,237,238,.015);
+    --bN02: rgba(236,237,238,.02);
+    --bN025: rgba(236,237,238,.025);
+    --bN028: rgba(236,237,238,.028);
+    --bN03: rgba(236,237,238,.03);
+    --bN035: rgba(236,237,238,.035);
+    --bN04: rgba(236,237,238,.04);
+    --bN05: rgba(236,237,238,.05);
+    --bN06: rgba(236,237,238,.06);
+    --bN07: rgba(236,237,238,.07);
+    --bN08: rgba(236,237,238,.08);
+    --bN09: rgba(236,237,238,.09);
+    --bN1: rgba(236,237,238,.1);
+    --bN12: rgba(236,237,238,.12);
+    --bN14: rgba(236,237,238,.14);
+    --bN16: rgba(236,237,238,.16);
+    --bN2: rgba(236,237,238,.2);
+    --bN22: rgba(236,237,238,.22);
+    --bN24: rgba(236,237,238,.24);
+    --bN28: rgba(236,237,238,.28);
+    --bN3: rgba(236,237,238,.3);
+    --bN35: rgba(236,237,238,.35);
+    --bN4: rgba(236,237,238,.4);
+    --bN42: rgba(236,237,238,.42);
+    --bN5: rgba(236,237,238,.5);
+    --bR11: rgba(255,92,92,.1);
+    --bR19: rgba(255,92,92,.9);
+    --bR218: rgba(255,110,90,.18);
+    --bR228: rgba(255,110,90,.28);
+    --bR412: rgba(255,90,80,.12);
+    --bV105: rgba(217,168,255,.05);
+    --bV107: rgba(217,168,255,.07);
+    --bV108: rgba(217,168,255,.08);
+    --bV116: rgba(217,168,255,.16);
+    --bV118: rgba(217,168,255,.18);
+    --bV122: rgba(217,168,255,.22);
+    --bV132: rgba(217,168,255,.32);
+    --bW4: rgba(255,255,255,.4);
+    --bW42: rgba(255,255,255,.42);
+    --bX0a0a0b: #0a0a0b;
+    --bX0b0b0d: #0b0b0d;
+    --bX0c0c10: #0c0c10;
+    --bX1b1b1f: #1b1b1f;
+    --bX3a404b: #3a404b;
+    --bX4a515d: #4a515d;
+    --bX7a3fc0: #7a3fc0;
+    --bX7d8595: #7d8595;
+    --bXd4ecff: #d4ecff;
+    --bXd9a8ff: #d9a8ff;
+    --bXe8ecf6: #e8ecf6;
+    --bXeef2fb: #eef2fb;
+    --bXffffff: #ffffff;
+    --cDotCore: #ffffff;
+    --cH1a: #ffffff;
+    --cH1b: #f4f7ff;
+    --cH1c: #cbd8f3;
+    --cH1d: #93a8cc;
+    --cOn1: #ffffff;
+    --cOn2: #dfe6f6;
+    --eA15: rgba(255,210,122,.5);
+    --eA16: rgba(255,210,122,.6);
+    --eB175: rgba(190,212,255,.75);
+    --eC14: rgba(159,214,255,.4);
+    --eC16: rgba(159,214,255,.6);
+    --eC17: rgba(159,214,255,.7);
+    --eG14: rgba(159,230,184,.4);
+    --eG145: rgba(159,230,184,.45);
+    --eG155: rgba(159,230,184,.55);
+    --eN1: rgba(236,237,238,.1);
+    --eN12: rgba(236,237,238,.12);
+    --eN14: rgba(236,237,238,.14);
+    --eN16: rgba(236,237,238,.16);
+    --eN18: rgba(236,237,238,.18);
+    --eN2: rgba(236,237,238,.2);
+    --eN22: rgba(236,237,238,.22);
+    --eN24: rgba(236,237,238,.24);
+    --eN26: rgba(236,237,238,.26);
+    --eN28: rgba(236,237,238,.28);
+    --eN3: rgba(236,237,238,.3);
+    --eN32: rgba(236,237,238,.32);
+    --eN34: rgba(236,237,238,.34);
+    --eN35: rgba(236,237,238,.35);
+    --eN42: rgba(236,237,238,.42);
+    --eN45: rgba(236,237,238,.45);
+    --eN5: rgba(236,237,238,.5);
+    --eN55: rgba(236,237,238,.55);
+    --eN75: rgba(236,237,238,.75);
+    --eR15: rgba(255,92,92,.5);
+    --eR365: rgba(255,110,100,.65);
+    --eR55: rgba(255,77,77,.5);
+    --eV13: rgba(217,168,255,.3);
+    --eV135: rgba(217,168,255,.35);
+    --eV14: rgba(217,168,255,.4);
+    --eV155: rgba(217,168,255,.55);
+    --eV175: rgba(217,168,255,.75);
+    --eV18: rgba(217,168,255,.8);
+    --eV185: rgba(217,168,255,.85);
+    --eW32: rgba(255,255,255,.32);
+    --eW42: rgba(255,255,255,.42);
+    --eW45: rgba(255,255,255,.45);
+    --eW5: rgba(255,255,255,.5);
+    --eW55: rgba(255,255,255,.55);
+    --eW6: rgba(255,255,255,.6);
+    --eW7: rgba(255,255,255,.7);
+    --eW9: rgba(255,255,255,.9);
+    --eX0a0a0b: #0a0a0b;
+    --eXc4ccd8: #c4ccd8;
+    --eXd9a8ff: #d9a8ff;
+    --eXff5c5c: #ff5c5c;
+    --eXffd27a: #ffd27a;
+    --eXffffff: #ffffff;
+    --iC145: rgba(159,214,255,.45);
+    --iDB6: rgba(10,10,12,.6);
+    --iG192: rgba(159,230,184,.92);
+    --iK3: rgba(0,0,0,.3);
+    --iK35: rgba(0,0,0,.35);
+    --iN035: rgba(236,237,238,.035);
+    --iN05: rgba(236,237,238,.05);
+    --iN065: rgba(236,237,238,.065);
+    --iN08: rgba(236,237,238,.08);
+    --iN1: rgba(236,237,238,.1);
+    --iN12: rgba(236,237,238,.12);
+    --iN14: rgba(236,237,238,.14);
+    --iN16: rgba(236,237,238,.16);
+    --iN18: rgba(236,237,238,.18);
+    --iN2: rgba(236,237,238,.2);
+    --iN22: rgba(236,237,238,.22);
+    --iN26: rgba(236,237,238,.26);
+    --iN28: rgba(236,237,238,.28);
+    --iN3: rgba(236,237,238,.3);
+    --iN34: rgba(236,237,238,.34);
+    --iN35: rgba(236,237,238,.35);
+    --iN4: rgba(236,237,238,.58);
+    --iN42: rgba(236,237,238,.6);
+    --iN45: rgba(236,237,238,.61);
+    --iN5: rgba(236,237,238,.63);
+    --iN52: rgba(236,237,238,.64);
+    --iN55: rgba(236,237,238,.66);
+    --iN6: rgba(236,237,238,.68);
+    --iN62: rgba(236,237,238,.69);
+    --iN66: rgba(236,237,238,.66);
+    --iN68: rgba(236,237,238,.68);
+    --iN7: rgba(236,237,238,.7);
+    --iN72: rgba(236,237,238,.72);
+    --iN76: rgba(236,237,238,.76);
+    --iN78: rgba(236,237,238,.78);
+    --iN8: rgba(236,237,238,.8);
+    --iN82: rgba(236,237,238,.82);
+    --iN85: rgba(236,237,238,.85);
+    --iN86: rgba(236,237,238,.86);
+    --iN88: rgba(236,237,238,.88);
+    --iN9: rgba(236,237,238,.9);
+    --iN92: rgba(236,237,238,.92);
+    --iN95: rgba(236,237,238,.95);
+    --iV15: rgba(217,168,255,.5);
+    --iV19: rgba(217,168,255,.9);
+    --iW55: rgba(255,255,255,.55);
+    --iW7: rgba(255,255,255,.7);
+    --iW88: rgba(255,255,255,.88);
+    --iW9: rgba(255,255,255,.9);
+    --iW92: rgba(255,255,255,.92);
+    --iW94: rgba(255,255,255,.94);
+    --iW95: rgba(255,255,255,.95);
+    --iW96: rgba(255,255,255,.96);
+    --iW98: rgba(255,255,255,.98);
+    --iWu: rgba(255,255,255,1);
+    --iX0a0a0b: #0a0a0b;
+    --iX0d0d10: #0d0d10;
+    --iX15151a: #15151a;
+    --iX2b0f12: #2b0f12;
+    --iX5865f2: #5865f2;
+    --iX5ee06a: #5ee06a;
+    --iX9fd6ff: #9fd6ff;
+    --iX9fe6b8: #9fe6b8;
+    --iXd9a8ff: #d9a8ff;
+    --iXe6edf3: #e6edf3;
+    --iXe8ecf4: #e8ecf4;
+    --iXecedee: #ecedee;
+    --iXf2f5fa: #f2f5fa;
+    --iXff4d4d: #ff4d4d;
+    --iXff4e45: #ff4e45;
+    --iXff5a5a: #ff5a5a;
+    --iXff6b6b: #ff6b6b;
+    --iXff8a7e: #ff8a7e;
+    --iXff9b86: #ff9b86;
+    --iXffb38a: #ffb38a;
+    --iXffcf8b: #ffcf8b;
+    --iXffd27a: #ffd27a;
+    --iXfff: #fff;
+    --iXffffff: #ffffff;
+    --sB10: rgba(190,212,255,0);
+    --sB114: rgba(190,212,255,.14);
+    --sB118: rgba(190,212,255,.18);
+    --sB12: rgba(190,212,255,.2);
+    --sB122: rgba(190,212,255,.22);
+    --sB124: rgba(190,212,255,.24);
+    --sB126: rgba(190,212,255,.26);
+    --sB128: rgba(190,212,255,.28);
+    --sB13: rgba(190,212,255,.3);
+    --sB132: rgba(190,212,255,.32);
+    --sB14: rgba(190,212,255,.4);
+    --sB16: rgba(190,212,255,.6);
+    --sB234: rgba(195,216,255,.34);
+    --sB318: rgba(200,220,255,.18);
+    --sB322: rgba(200,220,255,.22);
+    --sB325: rgba(200,220,255,.25);
+    --sB326: rgba(200,220,255,.26);
+    --sB328: rgba(200,220,255,.28);
+    --sB332: rgba(200,220,255,.32);
+    --sB34: rgba(200,220,255,.4);
+    --sB345: rgba(200,220,255,.45);
+    --sB36: rgba(200,220,255,.6);
+    --sB375: rgba(200,220,255,.75);
+    --sB38: rgba(200,220,255,.8);
+    --sB395: rgba(200,220,255,.95);
+    --sB45: rgba(205,224,255,.5);
+    --sB455: rgba(205,224,255,.55);
+    --sB462: rgba(205,224,255,.62);
+    --sB622: rgba(160,190,255,.22);
+    --sB635: rgba(160,190,255,.35);
+    --sB645: rgba(160,190,255,.45);
+    --sB712: rgba(150,180,255,.12);
+    --sB834: rgba(140,175,255,.34);
+    --sC118: rgba(159,214,255,.18);
+    --sC145: rgba(159,214,255,.45);
+    --sG112: rgba(159,230,184,.12);
+    --sG17: rgba(159,230,184,.7);
+    --sK2: rgba(0,0,0,.2);
+    --sK24: rgba(0,0,0,.24);
+    --sK26: rgba(0,0,0,.26);
+    --sK3: rgba(0,0,0,.3);
+    --sK34: rgba(0,0,0,.34);
+    --sK4: rgba(0,0,0,.4);
+    --sK45: rgba(0,0,0,.45);
+    --sK5: rgba(0,0,0,.5);
+    --sK55: rgba(0,0,0,.55);
+    --sK6: rgba(0,0,0,.6);
+    --sK65: rgba(0,0,0,.65);
+    --sK7: rgba(0,0,0,.7);
+    --sR695: rgba(255,70,70,.95);
+    --sV118: rgba(217,168,255,.18);
+    --sV122: rgba(217,168,255,.22);
+    --sV135: rgba(217,168,255,.35);
+    --sV155: rgba(217,168,255,.55);
+    --sV16: rgba(217,168,255,.6);
+    --sV17: rgba(217,168,255,.7);
+    --sV18: rgba(217,168,255,.8);
+    --sV222: rgba(178,132,255,.22);
+    --sW05: rgba(255,255,255,.05);
+    --sW06: rgba(255,255,255,.06);
+    --sW07: rgba(255,255,255,.07);
+    --sW08: rgba(255,255,255,.08);
+    --sW09: rgba(255,255,255,.09);
+    --sW1: rgba(255,255,255,.1);
+    --sW12: rgba(255,255,255,.12);
+    --sW13: rgba(255,255,255,.13);
+    --sW14: rgba(255,255,255,.14);
+    --sW16: rgba(255,255,255,.16);
+    --sW18: rgba(255,255,255,.18);
+    --sW2: rgba(255,255,255,.2);
+    --sW22: rgba(255,255,255,.22);
+    --sW24: rgba(255,255,255,.24);
+    --sW28: rgba(255,255,255,.28);
+    --sW45: rgba(255,255,255,.45);
+    --sW5: rgba(255,255,255,.5);
+    --sW55: rgba(255,255,255,.55);
+    --sW9: rgba(255,255,255,.9);
+    --sW95: rgba(255,255,255,.95);
+    --sX0a0a0b: #0a0a0b;
+    --sXd9a8ff: #d9a8ff;
+    
+    --nUnknown: rgba(255,255,255,.14);
+  }
+* { box-sizing: border-box; }
+a { color:var(--iXecedee); text-decoration:none; }
+a:hover { color:var(--iXffffff); }
+input[type="range"] { filter: drop-shadow(0 0 4px rgba(190,212,255,.45)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--iXffffff); box-shadow: 0 0 8px rgba(190,212,255,.5); }
+input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--iXffffff); box-shadow: 0 0 8px rgba(190,212,255,.5); }
+::selection { background: var(--zsASel); color: var(--zsASelInk); text-shadow: none; -webkit-text-fill-color: var(--zsASelInk); }
+:focus-visible { outline:2px solid var(--zsA); outline-offset:3px; border-radius:0; }
+input::placeholder, textarea::placeholder { color: var(--iN4); }
+:root { --wipInk: var(--iN72); --wipEdge: var(--iN3); --wipFill: var(--iN05); --wipDot: var(--zsA); }
+@keyframes discSpin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity:.35; transform:scale(.85); } 50% { opacity:1; transform:scale(1); } }
+@keyframes fadeUp { from { opacity:0; } to { opacity:1; } }
+@keyframes dcPop { from { opacity:0; transform: translateY(6px) scale(.98); } to { opacity:1; transform:none; } }
+@keyframes marquee { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes drift { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes scanShift { from { background-position-y: 0; } to { background-position-y: 6px; } }
+@keyframes scanDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,6px,0); } }
+.toolpage input:focus-visible,
+  .toolpage textarea:focus-visible,
+  .toolpage select:focus-visible { border-color: var(--eV18) !important; box-shadow: 0 0 0 1px var(--sV135), 0 0 14px var(--sV222) !important; }
+.toolpage button:focus-visible { outline: 2px solid var(--zsA); outline-offset: 2px; }
+.toolpage button:not(:disabled):hover { border-color: var(--eW6); }
+.toolpage ::placeholder { color: var(--iN45); opacity: 1; }
+.toolpage button:disabled { opacity: .55; cursor:var(--curNo, not-allowed); }
+.toolpage ::selection { background: var(--zsASel); color: var(--zsASelInk); -webkit-text-fill-color: var(--zsASelInk); }
+@keyframes tfInA { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes tfInB { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@keyframes shine {
+    from { background-position: 260% 50%; }
+    to   { background-position: 50% 50%; }
+  }
+@keyframes sweep {
+    0%   { transform: translateX(-120%); opacity: 0; }
+    18%  { opacity: 1; }
+    62%  { opacity: .9; }
+    100% { transform: translateX(120%); opacity: 0; }
+  }
+@keyframes rise { from { opacity:0; transform: translateY(12px); } to { opacity:1; transform:none; } }
+:root { --zs-text: 1; --zs-width: 1; }
+:root { --zsA: oklch(0.80 0.12 252); --zsAInk: oklch(0.88 0.08 252); --zsASoft: oklch(0.80 0.12 252 / .16); --zsASel: oklch(0.80 0.12 252); --zsASelInk: #0a0a0b; --zsSbTrack: rgba(255,255,255,.03); --zsSbThumb: rgba(236,237,238,.22); --zsSbThumbHover: oklch(0.80 0.12 252 / .7); }
+:root { --readBg: #0e0e12; --readInk: #e3e6ea; --readEdge: rgba(236,237,238,.12); }

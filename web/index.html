@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>DecryptOr: paste a cipher, get the answer</title>
+<meta name="description" content="A toolbox for puzzles. Works out which cipher a message is in and decodes it, reads symbols and codes in pictures, finds words and anagrams, and solves logic puzzles.">
+<meta name="theme-color" content="#10151e">
+<meta property="og:title" content="DecryptOr"><meta property="og:description" content="Paste a cipher, get the answer. Also reads pictures and sound, finds words and solves logic puzzles.">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#decode"><img src="icon.png" alt="" width="26" height="26"><span>DecryptOr</span></a>
+  <span id="here"></span>
+  <button type="button" id="menu" aria-expanded="false" aria-controls="rail">Tools</button>
+</header>
+
+<nav id="rail" class="rail" aria-label="Tools">
+  <div class="set"><a id="tab-decode" href="#decode" data-page="decode">Decode</a><a id="tab-chain" href="#chain" data-page="chain">Chain</a><a id="tab-image" href="#image" data-page="image-page">Image</a><a id="tab-sound" href="#sound" data-page="sound-page">Sound</a></div>
+  <h2>Words</h2>
+  <div class="set"><a id="tab-pattern" href="#pattern" data-page="pattern-page">Nutrimatic</a><a id="tab-regex" href="#regex" data-page="regex-page">Regex</a><a id="tab-anagram" href="#anagram" data-page="anagram-page">Anagram</a></div>
+  <h2>Solvers</h2>
+  <div class="set"><a id="tab-lights-out-solver" href="#lights-out-solver" data-page="site-page" data-tool="lights-out-solver">Lights Out</a><a id="tab-nonogram-solver" href="#nonogram-solver" data-page="site-page" data-tool="nonogram-solver">Nonogram</a><a id="tab-minesweeper-solver" href="#minesweeper-solver" data-page="site-page" data-tool="minesweeper-solver">Minesweeper</a><a id="tab-loopover-solver" href="#loopover-solver" data-page="site-page" data-tool="loopover-solver">Loopover</a><a id="tab-slider-puzzle-solver" href="#slider-puzzle-solver" data-page="site-page" data-tool="slider-puzzle-solver">Slider</a><a id="tab-sudoku-solver" href="#sudoku-solver" data-page="site-page" data-tool="sudoku-solver">Sudoku</a><a id="tab-sokoban-solver" href="#sokoban-solver" data-page="site-page" data-tool="sokoban-solver">Sokoban</a><a id="tab-laser-mirror-solver" href="#laser-mirror-solver" data-page="site-page" data-tool="laser-mirror-solver">Laser Mirrors</a></div>
+  <h2>Web</h2>
+  <div class="set"><a id="tab-link-identifier" href="#link-identifier" data-page="site-page" data-tool="link-identifier">Link Identifier</a><a id="tab-profile-lookup" href="#profile-lookup" data-page="site-page" data-tool="profile-lookup">Profile Lookup</a></div>
+  <p class="about">Nothing you paste or open leaves this device. Only the two Web tools use the internet.<a id="source" hidden target="_blank" rel="noopener">Source</a></p>
+</nav>
+
+<div class="stage">
+<main id="decode" class="page decode">
+  <div id="lamps" class="lamps" aria-hidden="true"></div>
+  <form id="composer" class="composer">
+    <h1><label for="text">Paste a ciphertext</label></h1>
+    <textarea id="text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Or drop a picture, a recording or any other file"></textarea>
+    <div class="inline">
+      <div><label for="keys">Keys to try</label><input id="keys" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="moon, tide"></div>
+      <div><label for="word">Known word</label><input id="word" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+    </div>
+    <div class="links">
+      <button id="go" class="button main" type="submit">Decode</button>
+      <button type="button" id="open-any" class="button">Open File</button>
+      <button type="button" id="brute" class="link">Brute Force Vigenère</button>
+      <button type="button" id="to-chain" class="link" hidden>Open as Chain</button>
+      <button type="button" id="reset" class="link danger">Clear</button>
+    </div>
+    <p id="samples" class="samples">Try one:
+      <button type="button" class="link" data-text="RWhyIGdpb2cgbmxoeCBtaiB1dGRxeHIgc3JzaWF3IHh5ciBubGJ2byBrYmhlZQ==">Two layers</button>
+      <button type="button" class="link" data-text=".-.. --- --- -.- / ..- -. -.. . .-. / - .... . / - .... .. .-. -.. / -... . -. -.-. ....">Morse</button>
+      <button type="button" class="link" data-text="123 145 135 135 145 2346 / 2345 134 14 / 1345 23 1356 14 1345 / 1245 145 1345 2345 134">Braille numbers</button>
+      <button type="button" class="link" data-text="Nat hep ebsanahqmt dttitl vkedm nat mahlt kn pkvg kgp gtutl hgyt ehhdm rtabgp nat slttg phhl">Cryptogram</button></p>
+  </form>
+  <section id="result" class="result" aria-label="Result" aria-live="polite" hidden></section>
+</main>
+
+<main id="chain" class="page" hidden>
+  <h1 class="title">Chain</h1>
+  <section class="panel side" aria-label="Ciphers">
+    <h2>Ciphers</h2>
+    <input id="find" type="search" placeholder="Search" aria-label="Search ciphers" spellcheck="false" autocomplete="off">
+    <div id="ops" class="rows ops"></div>
+  </section>
+
+  <section class="panel baking" aria-label="Chain">
+    <div class="recipe">
+      <div class="head"><label for="line">Chain</label>
+        <div class="join"><input id="line" spellcheck="false" autocomplete="off" placeholder="base64 > reverse > caesar 13">
+          <button type="button" id="copy-line" class="button">Copy</button>
+          <button type="button" id="clear" class="button danger">Clear</button></div></div>
+      <div class="scroll">
+        <ol id="steps" class="steps"></ol>
+        <p id="no-steps" class="hint">Pick a cipher from the list to add a step. Recipes and links from CyberChef can be pasted above.</p>
+      </div>
+    </div>
+    <div class="ends">
+      <div class="end"><div class="over"><label for="input">Input</label><button type="button" id="pick-input" class="link">Open File</button></div>
+        <textarea id="input" spellcheck="false" autocomplete="off" placeholder="Paste some text, or drop a file"></textarea>
+        <p id="input-file" class="file" hidden></p></div>
+      <div class="end"><label for="output">Output</label>
+        <textarea id="output" readonly spellcheck="false"></textarea>
+        <div id="output-view" class="view" hidden></div></div>
+      <div class="join end-row"><button type="button" id="magic" class="button">Magic</button><button type="button" id="use" class="button">Use as Input</button>
+        <button type="button" id="save-output" class="button" hidden>Save File</button>
+        <button type="button" id="copy-output" class="button main">Copy Output</button></div>
+    </div>
+  </section>
+</main>
+
+<main id="pattern-page" class="page" hidden>
+  <h1 class="title">Nutrimatic</h1>
+  <section class="panel side" aria-label="Pattern symbols">
+    <h2>Symbols</h2>
+    <div class="rows"><dl id="symbols" class="symbols"></dl>
+      <h3>Examples</h3><div id="pattern-examples" class="examples"></div>
+      <h3>Word List</h3>
+      <div class="chips stack" role="radiogroup" aria-label="Word list">
+        <label><input type="radio" name="list" value="common"><span>6 million, 19 MB</span></label>
+        <label><input type="radio" name="list" value="full"><span>22.8 million, 58 MB</span></label></div></div>
+  </section>
+  <section class="panel card finder" aria-label="Pattern search">
+    <form id="pattern-form" class="ask"><label for="pattern-text">Pattern</label>
+      <div class="join"><input id="pattern-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="&lt;aaagmnr&gt;">
+        <button class="button main" type="submit">Search</button></div></form>
+    <p class="loading" hidden><span></span><progress max="1" value="0"></progress></p>
+    <div id="pattern-found" class="found" aria-live="polite"></div>
+    <div class="under"><span id="pattern-count"></span><button type="button" id="pattern-more" class="button" hidden>Show More</button>
+      <button type="button" id="pattern-copy" class="button" hidden>Copy All</button></div>
+  </section>
+</main>
+
+<main id="regex-page" class="page" hidden>
+  <h1 class="title">Regex</h1>
+  <section class="panel side" aria-label="Regex options">
+    <h2>Search In</h2>
+    <div class="chips stack" role="radiogroup" aria-label="Search in">
+      <label><input type="radio" name="where" value="phrases" checked><span>Words and Phrases</span></label>
+      <label><input type="radio" name="where" value="words"><span>Single Words</span></label>
+      <label><input type="radio" name="where" value="text"><span>My Text</span></label>
+    </div>
+    <label class="check" id="spaces-row"><input id="spaces" type="checkbox"> Ignore spaces</label>
+    <div class="rows"><h3>Examples</h3><div id="regex-examples" class="examples"></div></div>
+  </section>
+  <section class="panel card finder" aria-label="Regex search">
+    <form id="regex-form" class="ask"><label for="regex-text">Expression</label>
+      <div class="join"><input id="regex-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="^(.)(.)(.).?\3\2\1$">
+        <button class="button main" type="submit">Search</button></div>
+      <div id="own" hidden><label for="own-text">My Text</label><textarea id="own-text" rows="4" spellcheck="false" autocomplete="off"></textarea></div></form>
+    <p class="loading" hidden><span></span><progress max="1" value="0"></progress></p>
+    <div id="regex-found" class="found" aria-live="polite"></div>
+    <div class="under"><span id="regex-count"></span><button type="button" id="regex-more" class="button" hidden>Show More</button>
+      <button type="button" id="regex-copy" class="button" hidden>Copy All</button></div>
+  </section>
+</main>
+
+<main id="anagram-page" class="page" hidden>
+  <h1 class="title">Anagram</h1>
+  <section class="panel side" aria-label="Anagram options">
+    <h2>Options</h2>
+    <div class="rows options" id="anagram-options">
+      <label for="a-language">Generate Anagrams In</label><select id="a-language"></select>
+      <div class="pair"><div><label for="a-max">Anagrams to Show</label>
+        <select id="a-max"><option>500</option><option>1000</option><option>5000</option><option>10000</option><option value="250000">All</option></select></div>
+        <div><label for="a-words">Most Words</label><select id="a-words" class="count"></select></div></div>
+      <div class="pair"><div><label for="a-min">Fewest Letters</label><select id="a-min" class="count"></select></div>
+        <div><label for="a-longest">Most Letters</label><select id="a-longest" class="count"></select></div></div>
+      <label for="a-include">Must Include</label><input id="a-include" spellcheck="false" autocomplete="off">
+      <label for="a-exclude">Must Exclude</label><input id="a-exclude" spellcheck="false" autocomplete="off">
+      <div class="pair"><div><label for="a-order">Order</label>
+        <select id="a-order"><option value="">Common</option><option value="az">A to Z</option></select></div>
+        <div><label for="a-case">Show In</label>
+        <select id="a-case"><option value="lower">lowercase</option><option value="first" selected>First Upper</option><option value="upper">UPPERCASE</option></select></div></div>
+      <label class="check"><input id="a-repeat" type="checkbox"> Allow repeated words</label>
+      <label class="check"><input id="a-candidates" type="checkbox"> Candidate words only</label>
+      <label class="check"><input id="a-numbers" type="checkbox"> Line numbers</label>
+    </div>
+  </section>
+  <section class="panel card finder" aria-label="Anagrams">
+    <form id="anagram-form" class="ask"><label for="anagram-text">Word or Phrase</label>
+      <div class="join"><input id="anagram-text" spellcheck="false" autocomplete="off" placeholder="dormitory">
+        <button class="button main" type="submit">Find Anagrams</button></div></form>
+    <p class="loading" hidden><span></span><progress max="1" value="0"></progress></p>
+    <div id="anagram-found" class="found" aria-live="polite"></div>
+    <div class="under"><span id="anagram-count"></span><button type="button" id="anagram-copy" class="button" hidden>Copy All</button></div>
+  </section>
+</main>
+
+<main id="image-page" class="page picture" hidden>
+  <h1 class="title">Image</h1>
+  <section class="panel side" aria-label="Image tools">
+    <button type="button" id="i-open" class="button main">Open File</button>
+    <div id="i-tools" class="chips stack" role="radiogroup" aria-label="Tool"></div>
+    <div id="i-frames" hidden><label for="i-frame">Frame <output id="i-frame-n"></output></label><input id="i-frame" type="range" min="0" value="0"></div>
+  </section>
+  <section class="panel viewer" aria-label="Picture">
+    <div id="i-view" class="canvas"><canvas id="i-canvas" hidden></canvas><p id="i-hint" class="hint">Open a picture, drop one here or paste one. Any other file works too, for what is written in it or hidden behind it.</p><div id="i-box" class="cropbox" hidden></div></div>
+    <div class="under"><span id="i-name"></span><button type="button" id="i-out" class="button small" aria-label="Zoom out">−</button><button type="button" id="i-fit" class="button small">Fit</button><button type="button" id="i-in" class="button small" aria-label="Zoom in">+</button></div>
+  </section>
+  <section class="panel tool" aria-label="Result"><div id="i-panel" class="scroll"></div></section>
+</main>
+
+<main id="sound-page" class="page picture" hidden>
+  <h1 class="title">Sound</h1>
+  <section class="panel side" aria-label="Sound tools">
+    <button type="button" id="s-open" class="button main">Open File</button>
+    <div id="s-tools" class="chips stack" role="radiogroup" aria-label="Tool"></div>
+  </section>
+  <section class="panel viewer" aria-label="Spectrogram">
+    <div id="s-view" class="canvas"><canvas id="s-canvas" hidden></canvas><i id="s-now" class="playhead" hidden></i><p id="s-hint" class="hint">Open a recording or a MIDI file, or drop one here. The picture shows which tones are in it, up to the highest ones that nobody hears.</p></div>
+    <div class="under player"><button type="button" id="s-play" class="button small" disabled>Play</button><span id="s-name"></span><span id="s-at"></span></div>
+  </section>
+  <section class="panel tool" aria-label="Result"><div id="s-panel" class="scroll"></div></section>
+</main>
+
+<main id="site-page" class="page single site" hidden></main>
+
+</div>
+<p id="status" class="status" role="status"></p>
+
+<dialog id="crack" class="panel sheet" aria-labelledby="crack-title">
+  <form method="dialog">
+    <h2 id="crack-title">Brute Force Vigenère</h2>
+    <fieldset><legend>Ciphers</legend><div id="family" class="chips"></div></fieldset>
+    <div class="pair">
+      <div><label for="length">Key Length</label><input id="length" type="number" min="1" max="200" placeholder="Any"></div>
+      <div><label for="max">Longest Key to Try</label><input id="max" type="number" min="1" max="60" value="40"></div>
+    </div>
+    <label for="pattern">Known Part of the Key</label>
+    <input id="pattern" spellcheck="false" autocomplete="off" placeholder="RANDOM?????">
+    <label for="alphabet">Keyed Alphabet</label>
+    <input id="alphabet" spellcheck="false" autocomplete="off" placeholder="KRYPTOS">
+    <label class="check"><input id="deep" type="checkbox"> Search deeper, which can take minutes</label>
+    <div class="join end"><button class="button" value="cancel" formnovalidate>Cancel</button>
+      <button id="start" class="button main" value="go">Brute Force</button></div>
+  </form>
+</dialog>
+<dialog id="spell" class="panel sheet broad" aria-labelledby="spell-title">
+  <form method="dialog"><h2 id="spell-title">CyberChef Magic</h2>
+    <div class="magic"><label class="check"><input id="magic-deep" type="checkbox"> Try XOR, rotations and character sets</label>
+      <label for="magic-crib">Known Word</label><input id="magic-crib" spellcheck="false" autocomplete="off"></div>
+    <div id="spells" class="spells" aria-live="polite"></div>
+    <div class="join end"><button type="button" id="magic-go" class="button">Search Again</button><button class="button main">Close</button></div>
+  </form>
+</dialog>
+<script src="core.js"></script>
+<script src="lamps.js"></script>
+<script src="app.js"></script>
+<script src="chef.js"></script>
+<script src="chain.js"></script>
+<script src="words.js"></script>
+<script src="web.js"></script>
+<script src="files.js"></script>
+<script src="image.js"></script>
+<script src="sound.js"></script>
+<div id="drop" class="dropping" hidden><p>Drop it anywhere</p></div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+body { margin: 0; padding: 8px 10px; background: #0c1119; color: #e8edf6; font: 14px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color-scheme: dark; }
+table { border-collapse: collapse; white-space: normal; width: 100%; } td, th { border: 1px solid #33405380; padding: 4px 8px; text-align: left; vertical-align: top; }
+a { color: #8cc4ff; } img, canvas, svg { max-width: 100%; background: #fff; }
+.card { border: 1px solid #33405380; padding: 6px 10px; margin: 6px 0; } .hl1, .hl3 { background: #1c3a2a; } .hl2, .hl4 { background: #3a2a1c; } .hl5 { background: #2a1c3a; }
+.colorpicker-preview { width: 60px; height: 30px; display: inline-block; }
+#out { height: calc(100vh - 24px); }
