@@ -6,7 +6,7 @@
 
 This repository holds the source code for DecryptOr, a website for solving puzzles. It works out which cipher a message uses and decodes it without being told the key, finds what is hidden in pictures and recordings, and searches for words and phrases.
 
-Everything runs in your browser. There is no server behind the site, and there is nothing to install.
+You can use it at **[zenscerne.github.io/DecryptOr](https://zenscerne.github.io/DecryptOr/)**. Everything runs in your browser. There is no server behind the site, and there is nothing to install.
 
 ![DecryptOr with a solved ciphertext. Two layers were removed to get to "The next clue is hidden behind the clock tower", which the lamps above it have spelled.](docs/screenshot.png)
 
