@@ -10,6 +10,7 @@ The details behind the [README](../README.md): everything DecryptOr can read, ho
 - [Word Tools](#word-tools)
 - [Command Line](#command-line)
 - [How the Search Works](#how-the-search-works)
+- [Hosting Your Own Copy](#hosting-your-own-copy)
 - [Development](#development)
 
 ## Ciphers and Encodings
@@ -377,6 +378,26 @@ Every answer is scored the same way, so different ciphers compete fairly.
 always from the most promising place. The first match it completes is the most common one,
 so it can stop as soon as there are enough. A backreference is tried with every letter it
 could be, which keeps even palindromes quick.
+
+## Hosting Your Own Copy
+
+You only need to do this if you want your own copy of the site. You need a GitHub account, and on a free account the repository has to be public.
+
+1. Create a repository on GitHub and push this folder to it.
+2. In the repository, open **Settings** > **Pages** and set **Source** to **GitHub Actions**.
+3. Open **Actions**, choose **site**, and click **Run workflow**. This takes a few minutes.
+
+The site is then at `https://NAME.github.io/REPOSITORY/`. Every later push to `main` runs the tests and publishes the site again.
+
+To run it on your own computer, install [Go 1.22 or newer](https://go.dev/dl/) and run this in the project folder:
+
+```
+go run ./tools/build -serve site
+```
+
+The site is then at `http://localhost:8080`. DecryptOr has no other dependencies to install. The finished `site` folder holds only plain files, so any host for static websites can serve it.
+
+zenscerne.xyz only answers sites on its list. If you host your own copy, add `https://NAME.github.io` to `ALLOWED_ORIGIN` in that website's settings on Vercel. Without it, the other tools still work.
 
 ## Development
 
