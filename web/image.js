@@ -10,7 +10,7 @@ async function openPicture(f, bytes) {
   bytes ||= new Uint8Array(await f.arrayBuffer());
   const job = ++I.job; startOver();
   Object.assign(I, { bytes, name: f.name || "pasted picture", pix: null, past: [], info: null, found: null, codes: null, sym: null, qr: null, crop: null });
-  shownPix = null; icanvas.hidden = true; $("i-frames").hidden = true;
+  shownPix = null; icanvas.hidden = true; $("i-intro").hidden = true; $("i-frames").hidden = true;
   $("i-name").textContent = `${I.name}, ${size(bytes.length)}`;
   let got;
   try { got = await sendForData("picture/open", bytes); }

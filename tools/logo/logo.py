@@ -1,94 +1,67 @@
-"""Draws the logo and the icons, in the same style as Multiclient's.
+"""Draws the logo, the icons and the picture that shared links show.
 
-    python3 tools/logo/logo.py OUT       needs numpy, opencv-python-headless, Pillow, fonttools and brotli
+    python3 tools/logo/logo.py        needs playwright with Chromium, and fonttools with brotli
 
-logo.png is the tile with the name, icon.png the tile alone, and mark-N.png a
-simpler tile for small sizes.
+The icon is the Braille letter D: the two dots on top, and the right one in the
+middle. Small sizes have thicker lines.
 """
-import io, os, sys
-import cv2, numpy as np
+import base64, io, os
 from fontTools.ttLib import TTFont
-from PIL import Image, ImageDraw, ImageFont
+from playwright.sync_api import sync_playwright
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-f32 = np.float32
-font_file = io.BytesIO()
-f = TTFont(os.path.join(HERE, "../../web/tektur-latin-600-normal.woff2")); f.flavor = None; f.save(font_file)
-
-
-def font(size): font_file.seek(0); return ImageFont.truetype(font_file, size)
-def step(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-def hexc(s): return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], f32)
-def ramp(t, stops):
-    cs = np.array([hexc(s[1]) for s in stops])
-    return np.stack([np.interp(t, [s[0] for s in stops], cs[:, k]) for k in range(3)], -1).astype(f32)
-def over(dst, rgb, a):
-    a = a[..., None]; da = dst[..., 3:]; out = a + da * (1 - a)
-    dst[..., :3] = np.where(out > 1e-5, (rgb * a + dst[..., :3] * da * (1 - a)) / np.maximum(out, 1e-5), 0); dst[..., 3:] = out
-
-
-def turned(size, cx, cy, ang):
-    x, y = np.meshgrid(np.arange(size[0], dtype=f32) - cx, np.arange(size[1], dtype=f32) - cy); a = np.deg2rad(ang)
-    return x * np.cos(a) + y * np.sin(a), -x * np.sin(a) + y * np.cos(a)
-def square(size, cx, cy, side, r, ang):
-    """A rounded square: how much of each pixel is in it, how far its edge is, and where in it one is."""
-    x, y = turned(size, cx, cy, ang); qx, qy = np.abs(x) - side / 2 + r, np.abs(y) - side / 2 + r
-    d = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
-    return np.clip(.5 - d, 0, 1), d, x / side, y / side
-def text(size, fnt, s, xy, stroke=0):
-    im = Image.new("L", size); ImageDraw.Draw(im).text(xy, s, 255, fnt, stroke_width=stroke); return np.asarray(im, f32) / 255
-
-
-def keyhole(size, cx, cy, h, ang):
-    """How far each pixel is from a keyhole of a given height."""
-    x, y = turned(size, cx, cy, ang); r = h * .30
-    head = np.hypot(x, y + h * .20) - r
-    t = np.clip((y + h * .20) / (h * .70), 0, 1); half = h * (.10 + .15 * t)
-    foot = np.maximum(np.abs(x) - half, np.maximum(-(y + h * .20), y - h * .5))
-    return np.minimum(head, foot)
-
-
-KEYHOLE = [(0, "#cfe6ff"), (.5, "#8fc4f5"), (1, "#5a9bd8")]
-def tile(img, cx, cy, side, ang, small=False):
-    h, w = img.shape[:2]; size = (w, h); a = np.deg2rad(ang)
-    M, d, x, y = square(size, cx, cy, side, side * (.13 if small else .10), ang)
-    face = ramp(np.clip(.5 + (x * .75 - y * .65), 0, 1), [(0, "#0b0e14"), (.35, "#14304d"), (.7, "#3f7db8"), (1, "#a9d5ff")])
-    over(img, face, M); lw = side * (.022 if small else .008)
-    over(img, np.zeros(3, f32) + [205, 230, 255], np.exp(-((d + lw) / lw) ** 2) * M * .8)
-    at = lambda dx, dy: (cx + dx * side * np.cos(a) - dy * side * np.sin(a), cy + dx * side * np.sin(a) + dy * side * np.cos(a))
-    # Three lamps behind each other, one for each layer that comes off.
-    if small: big, lw2, places = .74, .066, ((0, 0, 1.),)
-    else: big, lw2, places = .50, .017, ((-.125, .11, .45), (0, 0, .72), (.125, -.11, 1.))
-    for dx, dy, ink in places:
-        mx, my = at(dx, dy); X, Y = turned(size, mx, my, ang); bd = np.hypot(X, Y) - side * big / 2; B = np.clip(.5 - bd, 0, 1)
-        over(img, np.zeros(3, f32), cv2.GaussianBlur(B, (0, 0), side * .022) * .55 * M)
-        over(img, face * .28 + np.array([6, 8, 12], f32), B * .95)
-        wd = side * lw2; line = np.clip(.5 - (np.abs(bd + wd / 2) - wd / 2), 0, 1)
-        over(img, np.array([236, 245, 255], f32) * ink + np.array([60, 95, 130], f32) * (1 - ink), line)
-    k = keyhole(size, mx, my, side * big * (.58 if small else .56), ang); inside = np.clip(.5 - k, 0, 1)
-    glow = np.exp(-np.maximum(k, 0) / (side * .045)) * B
-    over(img, hexc("#3f7db8"), glow * .35)
-    over(img, ramp(np.clip(Y / (side * big * .56) + .5, 0, 1), KEYHOLE), inside)
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+def plate(small):
+    w,r,ro,rw=(22,62,50,16) if small else (12,52,42,10); m=14
+    c=92; d=f'M{m} {m}H{512-m-c}L{512-m} {m+c}V{512-m}H{m+c}L{m} {512-m-c}Z'
+    s=f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><title>DecryptOr</title><defs>
+<linearGradient id="p" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#07090d"/><stop offset=".5" stop-color="#122740"/><stop offset="1" stop-color="#357ab8"/></linearGradient>
+<linearGradient id="e" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5a9bd8"/><stop offset="1" stop-color="#f3f9ff"/></linearGradient>
+<radialGradient id="g"><stop offset=".45" stop-color="#8fd0ff" stop-opacity=".85"/><stop offset="1" stop-color="#8fd0ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4e4ff"/></linearGradient></defs>
+<path d="{d}" fill="url(#p)" stroke="url(#e)" stroke-width="{w}" stroke-linejoin="miter"/>'''
+    for x,y,on in [(178,130,1),(334,130,1),(178,256,0),(334,256,1),(178,382,0),(334,382,0)]:
+        s+=f'\n<circle cx="{x}" cy="{y}" r="{r*1.75:.0f}" fill="url(#g)"/>' if on else ''
+    for x,y,on in [(178,130,1),(334,130,1),(178,256,0),(334,256,1),(178,382,0),(334,382,0)]:
+        s+=f'\n<circle cx="{x}" cy="{y}" r="{r}" fill="url(#d)"/>' if on else f'\n<circle cx="{x}" cy="{y}" r="{ro-rw/2:.0f}" fill="#080d15" stroke="#4d8cc4" stroke-width="{rw}"/>'
+    return s+'\n</svg>\n'
 
 
 def wordmark():
-    W, H = 2560, 700; img = np.zeros((H, W, 4), f32); fnt = font(300); txt = "DecryptOr"
-    b = fnt.getbbox(txt); tw = b[2] - b[0]; x0 = 640; xy = x0 - b[0], H / 2 - (fnt.getbbox("D")[1] + fnt.getbbox("D")[3]) / 2
-    m = lambda s: text((W, H), fnt, txt, xy, s)
-    t = np.clip((np.arange(W, dtype=f32) - x0) / tw, 0, 1); Y = np.linspace(0, 1, H, dtype=f32)[:, None]
-    over(img, np.zeros(3, f32) + [16, 34, 54], m(11)); over(img, np.zeros(3, f32) + 255, m(7))
-    fill = np.broadcast_to(ramp(t, [(0, "#2a5684"), (.5, "#5aa2e6"), (1, "#9ccfff")])[None], (H, W, 3)) * (1.08 - .26 * step(.34, .66, Y))[..., None]
-    over(img, np.clip(fill, 0, 255), m(0)); tile(img, 340, H / 2, 390, 14); return img
-def shrink(img, n):
-    o = np.dstack([img[..., :3] * img[..., 3:], img[..., 3:] * 255]); o = cv2.resize(o, n, interpolation=cv2.INTER_AREA)
-    al = np.maximum(o[..., 3:] / 255, 1e-4); o[..., :3] /= al; return Image.fromarray(np.clip(o, 0, 255).round().astype(np.uint8))
-def icon(n, small, ang):
-    img = np.zeros((1024, 1024, 4), f32); tile(img, 512, 512, 800 if ang else 960, ang, small); return shrink(img, (n, n))
+    """The name as outlines, so that it can have two borders."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    f = TTFont(os.path.join(ROOT, "web/tektur-latin-600-normal.woff2")); gs, cmap = f.getGlyphSet(), f.getBestCmap(); k = 300 / f["head"].unitsPerEm; x, out = 0, ""
+    for c in "DecryptOr":
+        pen = SVGPathPen(gs); gs[cmap[ord(c)]].draw(pen); out += f'<path transform="translate({x * k:.1f} 0) scale({k:.5f} {-k:.5f})" d="{pen.getCommands()}"/>'; x += gs[cmap[ord(c)]].width
+    return out, x * k
+
+
+def logo():
+    name, w = wordmark(); W, H = int(500 + w + 30), 420
+    inner = plate(False).split("<title>DecryptOr</title>")[1].rsplit("</svg>", 1)[0]
+    return W, H, f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}"><svg x="20" y="20" width="380" height="380" viewBox="0 0 512 512">{inner}</svg>
+<defs><linearGradient id="n" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="{w:.0f}" y2="-120"><stop offset="0" stop-color="#2f6096"/><stop offset=".5" stop-color="#5aa2e6"/><stop offset="1" stop-color="#a5d5ff"/></linearGradient></defs>
+<g transform="translate(470 306)"><g fill="none" stroke-linejoin="round"><g stroke="#102236">{name.replace("<path ", '<path vector-effect="non-scaling-stroke" stroke-width="24" ')}</g><g stroke="#fff">{name.replace("<path ", '<path vector-effect="non-scaling-stroke" stroke-width="15" ')}</g></g>
+<g fill="url(#n)" id="fill">{""}</g></g></svg>'''
 
 
 if __name__ == "__main__":
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    w = wordmark(); ys, xs = np.where(w[..., 3] > .012); w = w[max(0, ys.min() - 20):ys.max() + 20, max(0, xs.min() - 20):xs.max() + 20]
-    shrink(w, (int(w.shape[1] * .7), int(w.shape[0] * .7))).save(os.path.join(out, "logo.png"), optimize=True)
-    icon(512, False, 14).save(os.path.join(out, "icon.png"), optimize=True)
-    for n in (16, 32, 48, 64, 128, 180, 512): icon(n, True, 0).save(os.path.join(out, f"mark-{n}.png"), optimize=True)
+    put = lambda p, s: open(os.path.join(ROOT, p), "w").write(s)
+    put("web/icon.svg", plate(True)); put("docs/icon.svg", plate(False))
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        def shoot(svg, w, h, *to, back=None):
+            g = b.new_page(viewport={"width": w, "height": h}); g.set_content(f'<body style="margin:0;overflow:hidden;background:{back or "transparent"}">{svg}</body>')
+            g.wait_for_timeout(200)
+            for t in to: g.screenshot(path=os.path.join(ROOT, t), omit_background=not back)
+            g.close()
+        sized = lambda s, n: s.replace("<svg ", f'<svg width="{n}" height="{n}" style="display:block" ', 1)
+        shoot(sized(plate(False), 512), 512, 512, "docs/icon.png")
+        shoot(sized(plate(True), 128), 128, 128, "web/icon.png")
+        shoot(f'<div style="padding:18px">{sized(plate(False), 144)}</div>', 180, 180, "web/touch-icon.png", back="#08090c") # phones round the corners themselves
+        W, H, s = logo(); name, w = wordmark()
+        # A gradient across the whole name needs one shape, which clipping gives.
+        s = s.replace('<g fill="url(#n)" id="fill"></g>', f'<clipPath id="c">{name}</clipPath><rect x="-10" y="-320" width="{w + 20:.0f}" height="420" fill="url(#n)" clip-path="url(#c)"/>')
+        shoot(s, W, H, "docs/logo.png")
+        dots = "background:radial-gradient(circle,#dfe6ff55 .8px,transparent 1.2px) 0 0/7px 7px;-webkit-mask:radial-gradient(90% 90% at 100% 0,#000,transparent 75%)"
+        shoot(f'<div style="position:fixed;inset:0;{dots}"></div><div style="position:relative;height:630px;display:grid;place-content:center;justify-items:center;gap:26px;font:400 34px Plex,sans-serif;color:#c3c8d4"><div style="zoom:.5">{s}</div><style>@font-face{{font-family:Plex;src:url(data:font/woff2;base64,{base64.b64encode(open(os.path.join(ROOT, "web/ibm-plex-sans-latin-400-normal.woff2"), "rb").read()).decode()})}}</style>Paste a cipher, get the answer.</div>', 1200, 630, "web/preview.png", back="#08090c")
+        b.close()

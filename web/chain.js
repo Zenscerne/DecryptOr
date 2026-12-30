@@ -1,5 +1,8 @@
 "use strict";
-// ---- chains: DecryptOr's own ciphers and CyberChef's operations together ----
+// ---- the steps: DecryptOr's own ciphers and CyberChef's operations together ----
+// nameOf writes a name such as braille-numbers the way people do.
+const PROPER = { rot47: "ROT47", rot18: "ROT18", rot8000: "ROT8000", xor: "XOR", vigenere: "Vigenère", variant: "Variant Beaufort", railfence: "Rail Fence", "adfgx": "ADFGX", adfgvx: "ADFGVX", amsco: "AMSCO", tapcode: "Tap Code", a1z26: "A1Z26", a0z25: "A0Z25", "a1z26-joined": "A1Z26 without Spaces", "a0z25-joined": "A0Z25 without Spaces", dna: "DNA", nato: "NATO", url: "URL", html: "HTML", jwt: "JWT", utf16: "UTF-16", ascii: "ASCII", "ascii-shift": "ASCII Shift", "pgp-words": "PGP Words", ebcdic: "EBCDIC", hexdump: "Hex Dump", lzw: "LZW", rle: "Run Lengths (RLE)", bwt: "Burrows-Wheeler (BWT)", dtmf: "DTMF", gzip: "gzip", zlib: "zlib", bzip2: "bzip2", "two-square-h": "Two-Square, Horizontal", "two-square": "Two-Square", "four-square": "Four-Square", "quoted-printable": "Quoted-Printable", "upside-down": "Upside-Down", "excess-3": "Excess-3", "z-base-32": "z-base-32", leet: "Leetspeak", ook: "Ook!", "braille-numbers": "Braille Numbers", "braille-numbers-rows": "Braille Numbers by Rows", base32hex: "Base32 Hex", crockford: "Crockford Base32" };
+const nameOf = n => PROPER[n] || n.replace(/(^|-)(.)/g, (_, dash, c) => (dash && " ") + c.toUpperCase());
 let ops = {}, steps = [], output = null, added = null, bakeTimer, bakes = 0, inputFile = null;
 const line = s => s.chef ? chefLine(s) : [s.encode && "to", s.name, s.key.trim()].filter(Boolean).join(" ");
 
@@ -30,19 +33,23 @@ function parse(text) {
 // ---- the input: some text, or a file that isn't text ----
 function setInput(data, name) {
   inputFile = typeof data === "string" ? null : { data, name };
-  $("input").value = inputFile ? "" : data;
-  $("input").hidden = !!inputFile; $("input-file").hidden = !inputFile;
-  if (inputFile) $("input-file").replaceChildren(el("span", { textContent: `${name}, ${size(data.length)}` }), el("button", { type: "button", className: "link danger", textContent: "Remove", onclick: () => { setInput(""); bake(); } }));
+  current.text = $("text").value = inputFile ? "" : data;
+  $("text").hidden = !!inputFile; $("input-file").hidden = !inputFile;
+  if (inputFile) $("input-file").replaceChildren(el("span", { textContent: `${name}, ${size(data.length)}` }), el("button", { type: "button", className: "link danger", textContent: "Remove", onclick: reset }));
+  else grow();
 }
 const size = n => n < 1000 ? n + " bytes" : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + " KB" : (n / 1e6).toFixed(1) + " MB";
-const inputBytes = () => inputFile ? inputFile.data : new TextEncoder().encode($("input").value);
+const inputBytes = () => inputFile ? inputFile.data : new TextEncoder().encode($("text").value);
 function pickFile(accept, then) { el("input", { type: "file", accept, onchange: e => e.target.files[0] && then(e.target.files[0]) }).click(); }
-$("pick-input").onclick = () => pickFile("", takeFile);
-accepts.chain = (f, bytes, text) => { setInput(text ?? bytes, f.name); bake(); };
+$("pick-input").onclick = () => pickFile("", async f => { const bytes = new Uint8Array(await f.arrayBuffer()); fromFile(isText(bytes) ?? bytes, f.name); });
+// fromFile starts a chain of steps on what is in a file.
+function fromFile(data, name) { stop(); page("decode"); current.result = null; setInput(data, name); hand = true; drawSteps(); drawResult(); }
 
-function toChain(chain) {
-  setInput(current.decoded || current.text); steps = parse(chain);
-  page("chain"); drawSteps(); $("tab-chain").focus();
+// edited is for every change that is made by hand.
+function edited() {
+  stop(); hand = steps.length > 0 || !!inputFile;
+  if (!hand) { output = null; current.result = null; }
+  drawSteps(); drawResult();
 }
 
 const ICONS = { up: "M3 10l5-5 5 5", down: "M3 6l5 5 5-5", x: "M4 4l8 8M12 4l-8 8", off: "M8 2v6M4.5 4.5a5 5 0 1 0 7 0" };
@@ -52,19 +59,22 @@ function icon(name, label, disabled, onclick) {
   return el("button", { type: "button", title: label, "aria-label": label, disabled, onclick }, svg);
 }
 
+// typed is for changes inside a step, which stays as it is on the page.
+const typed = () => { if (!hand) { hand = true; $("more").hidden = true; } bake(); };
+
 function drawSteps(fromLine) {
-  $("no-steps").hidden = steps.length > 0;
+  $("no-steps").hidden = steps.length > 0; $("clear").hidden = !steps.length;
   $("steps").replaceChildren(...steps.map((s, i) => {
     const op = ops[s.name] || { key: "", encode: true };
-    const way = (text, value) => el("button", { type: "button", textContent: text, "aria-pressed": s.encode === value, disabled: value && !op.encode, onclick: () => { s.encode = value; drawSteps(); } });
-    const move = d => () => { steps.splice(i + d, 0, steps.splice(i, 1)[0]); drawSteps(); };
-    const tools = el("div", { className: "tools" }, icon("off", s.off ? "Turn on" : "Turn off", false, () => { s.off = !s.off; drawSteps(); }),
-      icon("up", "Move up", i === 0, move(-1)), icon("down", "Move down", i === steps.length - 1, move(1)), icon("x", "Remove step", false, () => { steps.splice(i, 1); drawSteps(); }));
-    const title = el("b", { textContent: s.name, title: s.chef ? Chef.ops[s.name].note : "" });
+    const way = (text, value) => el("button", { type: "button", textContent: text, "aria-pressed": s.encode === value, disabled: value && !op.encode, onclick: () => { s.encode = value; edited(); } });
+    const move = d => () => { steps.splice(i + d, 0, steps.splice(i, 1)[0]); edited(); };
+    const tools = el("div", { className: "tools" }, icon("off", s.off ? "Turn on" : "Turn off", false, () => { s.off = !s.off; edited(); }),
+      icon("up", "Move up", i === 0, move(-1)), icon("down", "Move down", i === steps.length - 1, move(1)), icon("x", "Remove step", false, () => { steps.splice(i, 1); edited(); }));
+    const title = el("b", { textContent: s.chef ? s.name : nameOf(s.name), title: s.chef ? Chef.ops[s.name].note : "" });
     s.out = el("p");
-    s.card = s.chef ? el("li", { className: "step chef" }, title, Chef.ops[s.name].manual ? el("button", { type: "button", className: "button", textContent: "Run", onclick: () => { s.go = true; bake(); } }) : el("span"), tools, chefArgs(s), s.out)
+    s.card = s.chef ? el("li", { className: "step chef" }, title, Chef.ops[s.name].manual ? el("button", { type: "button", className: "button", textContent: "Run", onclick: () => { s.go = true; typed(); } }) : el("span"), tools, chefArgs(s), s.out)
       : el("li", { className: "step" }, title, el("div", { className: "swap", role: "group", "aria-label": "Direction" }, way("Decode", false), way("Encode", true)),
-        tools, op.key || s.key ? el("input", { value: s.key, placeholder: op.key, "aria-label": "Key for " + s.name, spellcheck: false, oninput: e => { s.key = e.target.value; syncLine(); bake(); } }) : el("span"), s.out);
+        tools, op.key || s.key ? el("input", { value: s.key, placeholder: op.key, "aria-label": "Key for " + s.name, spellcheck: false, oninput: e => { s.key = e.target.value; syncLine(); typed(); } }) : el("span"), s.out);
     s.card.classList.toggle("skipped", !!s.off);
     return s.card;
   }));
@@ -75,7 +85,7 @@ function drawSteps(fromLine) {
 // chefArgs draws the settings of one of CyberChef's operations.
 function chefArgs(s) {
   const spec = Chef.ops[s.name].args, boxes = [], fields = [];
-  const set = (i, v) => { s.args[i] = v; syncLine(); bake(); };
+  const set = (i, v) => { s.args[i] = v; syncLine(); typed(); };
   const fill = (i, v) => { s.args[i] = v; const f = fields[i]; if (!f) return; if (f.type === "checkbox") f.checked = v; else f.value = v; };
   const choose = (a, i, values, chosen, onpick) => {
     const sel = el("select", { onchange: e => onpick(a.value.findIndex((v, k) => k === +e.target.selectedOptions[0].dataset.i), e.target.value) });
@@ -134,7 +144,6 @@ const htmlText = h => new DOMParser().parseFromString(h, "text/html").body.textC
 
 function bake() {
   clearTimeout(bakeTimer);
-  if (currentPage !== "chain") return;
   bakeTimer = setTimeout(() => bakeNow().catch(e => say(e.message)), 120);
 }
 async function bakeNow() {
@@ -184,29 +193,18 @@ async function bakeNow() {
 }
 
 const pictureType = b => b[0] === 0x89 && b[1] === 0x50 ? "image/png" : b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg" : b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 ? "image/gif" : b[0] === 0x42 && b[1] === 0x4d && b.length > 60 ? "image/bmp" : b[0] === 0x52 && b[8] === 0x57 && b[9] === 0x45 ? "image/webp" : null;
-function show(o) {
-  output = o;
-  const text = o && isText(o.bytes), type = o && !o.html && pictureType(o.bytes), view = $("output-view");
-  $("output").value = !o ? "" : text ?? snippet(o.bytes.subarray(0, 2000));
-  $("save-output").hidden = !(o && text == null);
-  $("output").hidden = !!(o && (o.html || type)); view.hidden = !$("output").hidden;
-  if (type) { const img = el("img", { alt: "The output, a picture", src: URL.createObjectURL(new Blob([o.bytes], { type })) }); img.onload = () => URL.revokeObjectURL(img.src); view.replaceChildren(img); }
-  else if (o?.html) {
-    const f = el("iframe", { title: "Output", src: "viewer.html" });
-    f.setAttribute("sandbox", "allow-scripts"); f.onload = () => f.contentWindow.postMessage(o.html, "*"); view.replaceChildren(f);
-  } else view.replaceChildren();
-}
+function show(o) { output = o; if (hand) drawOutput(); }
 
 function drawOps() {
   const q = $("find").value.trim().toLowerCase(), also = Object.keys(info.aliases).filter(a => q && a.includes(q)).map(a => info.aliases[a]);
-  const own = info.groups.map(g => [g.title.replace(/ \(.*/, "").replace("Vigenere", "Vigenère").replace(/ [a-z]{4,}/g, w => " " + w[1].toUpperCase() + w.slice(2)), g.ops.filter(o => o.name.includes(q) || also.includes(o.name)).map(o => [o.name, () => push({ name: o.name, encode: false, key: "" }, !!o.key), ""])]);
+  const own = info.groups.map(g => [g.title.replace(/ \(.*/, "").replace("Vigenere", "Vigenère").replace(/ [a-z]{4,}/g, w => " " + w[1].toUpperCase() + w.slice(2)), g.ops.filter(o => o.name.includes(q) || nameOf(o.name).toLowerCase().includes(q) || also.includes(o.name)).map(o => [nameOf(o.name), () => push({ name: o.name, encode: false, key: "" }, !!o.key), ""])]);
   const chef = Chef.groups.map(g => ["CyberChef: " + g.title, g.ops.filter(n => n.toLowerCase().includes(q)).map(n => [n, () => push(chefStep(n)), Chef.ops[n].note])]);
   const found = [...own, ...chef].filter(g => g[1].length);
   $("ops").replaceChildren(...found.flatMap(([title, list]) => [el("h3", { textContent: title }), ...list.map(([name, onclick, title]) => el("button", { type: "button", textContent: name, onclick, title }))]),
     ...(found.length ? [] : [el("p", { className: "hint", textContent: "No cipher by that name." })]));
 }
 function push(step, key) {
-  steps.push(step); drawSteps();
+  steps.push(step); edited();
   const card = added = steps.at(-1).card; card.scrollIntoView({ block: "nearest" });
   if (key) card.querySelector("input").focus();
 }
@@ -215,17 +213,13 @@ $("find").onkeydown = e => { if (e.key !== "Enter") return;
   const all = [...$("ops").querySelectorAll("button")], q = $("find").value.trim().toLowerCase(), name = b => b.textContent.toLowerCase(); // the closest name wins
   (all.find(b => name(b) === q) || all.find(b => name(b).startsWith(q)) || all[0])?.click();
 };
-$("input").oninput = bake;
-$("line").oninput = () => { steps = parse($("line").value); drawSteps(true); };
+$("line").oninput = () => { steps = parse($("line").value); hand = steps.length > 0; if (!hand) output = current.result = null; drawSteps(true); drawResult(); };
 $("line").onblur = syncLine;
-$("copy-line").onclick = () => copy($("line").value, "Chain");
-$("clear").onclick = () => { steps = []; drawSteps(); };
-$("use").onclick = () => { if (!output) return; setInput(isText(output.bytes) ?? output.bytes, "Output"); steps = []; drawSteps(); };
-$("copy-output").onclick = () => copy(output ? isText(output.bytes) ?? $("output").value : "", "Output");
-$("save-output").onclick = () => saveFile(output.bytes);
-$("magic").onclick = () => cast(output ? output.bytes : inputBytes());
+$("copy-line").onclick = () => copy($("line").value, "Steps");
+$("clear").onclick = () => { steps = []; edited(); };
+function useOutput() { setInput(isText(output.bytes) ?? output.bytes, "Output"); steps = []; output = null; current.result = null; edited(); }
+$("magic").onclick = () => { const o = hand && output; cast(o ? o.bytes : inputBytes(), !!o); };
 
-shown.chain = bake;
 function startChain() {
   for (const g of info.groups) for (const o of g.ops) ops[o.name] = o;
   drawOps(); drawSteps();

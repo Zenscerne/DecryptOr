@@ -17,10 +17,15 @@ function getWords() {
   })().catch(e => { wordsReady = null; say(e.message, true); throw e; });
 }
 const warmWords = () => getWords().catch(() => {});
-for (const name of ["pattern", "regex", "anagram"]) {
-  shown[name] = () => { warmWords(); if (!coarse) $(name + "-text").focus(); };
-  $("tab-" + name).addEventListener("pointerenter", warmWords);
-}
+// The three kinds of search share a page.
+const modes = document.querySelectorAll(".modes button");
+for (const name of ["pattern", "regex", "anagram"]) shown[name] = () => {
+  for (const e of document.querySelectorAll("#words-page > [data-mode]")) e.hidden = e.dataset.mode !== name;
+  for (const b of modes) b.setAttribute("aria-pressed", b.dataset.mode === name);
+  warmWords(); if (!coarse) $(name + "-text").focus();
+};
+for (const b of modes) b.onclick = () => page(b.dataset.mode);
+$("tab-regex").addEventListener("pointerenter", warmWords);
 for (const box of document.querySelectorAll("[name=list]")) {
   box.checked = box.value === wordList;
   box.onchange = () => {
@@ -117,6 +122,7 @@ for (const i of document.querySelectorAll("[name=where]")) i.onchange = () => {
 };
 $("spaces").onchange = () => { if ($("regex-text").value) regexes.run(); };
 function ownText(t) {
+  page("regex");
   document.querySelector("[name=where][value=text]").checked = true;
   $("own-text").value = t; $("own").hidden = false; $("spaces-row").hidden = true;
   if ($("regex-text").value) regexes.run();

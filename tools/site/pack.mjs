@@ -20,6 +20,12 @@ for (const f of fs.readdirSync(path.join(site, "tools"))) {
   if (f.endsWith(".js") && !/^(build|quick-decoder|backdrop|roblox)/.test(f)) fs.writeFileSync(path.join(out, f), without(fs.readFileSync(path.join(site, "tools", f), "utf8"), ...less[f] || []).replaceAll('"/tools/', '"'));
 }
 
+// Links has a page of its own here, so only what is known about links is taken.
+const link = fs.readFileSync(path.join(out, "link-identifier.js"), "utf8"), from1 = link.indexOf("const MAX_INPUT"), to1 = link.indexOf("// ---------------------------------------------------------------------\n// UI");
+if (from1 < 0 || to1 < 0) throw Error("link-identifier.js has changed");
+fs.writeFileSync(path.join(out, "links-known.js"), "// Taken from zenscerne.xyz by tools/site/pack.mjs.\nconst KnownLinks = (() => {\n" + link.slice(from1, to1) + "return analyzeAll;\n})();\n");
+fs.rmSync(path.join(out, "link-identifier.js"));
+
 // The dark colours, and the rules for hovering and focus that inline styles can't hold.
 const css = /<style>([\s\S]*?)<\/style>/.exec(fs.readFileSync(path.join(site, "index.html"), "utf8"))[1];
 const rules = [];

@@ -14,10 +14,11 @@ it provides:
 
 - automatic decoding for [145 ciphers and encodings](docs/REFERENCE.md#ciphers-and-encodings), up to 30 layers deep
 - key finding for vigenère, substitution, transposition, playfair, hill, enigma and more
-- every cyberchef operation, which you can chain with the ciphers
+- every cyberchef operation, which you can combine with the ciphers and edit step by step
 - [image tools](docs/REFERENCE.md#image) for barcodes, broken qr codes, symbol ciphers, hidden bits, metadata, gifshuffle and outguess
 - [audio tools](docs/REFERENCE.md#sound) for spectrograms, morse, phone keys, modems, slow-scan tv and midi
 - [word tools](docs/REFERENCE.md#word-tools), with nutrimatic patterns, regex and anagrams over up to 22.8 million words and phrases
+- [link tools](docs/REFERENCE.md#links) that try an id on the sites it could belong to, and take links apart
 - solvers for lights out, nonogram, minesweeper, loopover, slider, sudoku, sokoban and laser mirrors
 
 it doesn't cover quagmire, homophonic ciphers, book ciphers or vic, and it can only find keys for english messages.
@@ -54,7 +55,7 @@ the other ciphers and lengths, and a comparison with nutrimatic, can be found [h
 
 ## privacy
 
-what you paste or open stays on your device and isn't saved. only link identifier, profile lookup and two cyberchef operations (http request and dns over https) go online, and only when you use them.
+what you paste or open stays on your device and isn't saved. only links, profiles and two cyberchef operations (http request and dns over https) go online, and only when you use them.
 
 ## credits
 

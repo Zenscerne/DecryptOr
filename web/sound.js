@@ -12,7 +12,7 @@ async function openSound(f, bytes) {
   stopSound();
   Object.assign(S, { bytes, name: f.name || "recording", data: [], n: 0, info: null, song: null, found: null, view: [0, 1], channel: "all", speed: 1, back: false, low: 0, high: 0 });
   $("s-name").textContent = `${S.name}, ${size(bytes.length)}`; scanvas.hidden = true; $("s-play").disabled = true; $("s-at").textContent = "";
-  $("s-hint").hidden = false; $("s-hint").textContent = "Opening…";
+  $("s-intro").hidden = true; $("s-hint").hidden = false; $("s-hint").textContent = "Opening…";
   try {
     const [info, d] = await sendForData("sound/open", bytes);
     if (job !== S.job) return;

@@ -8,6 +8,7 @@ The details behind the [README](../README.md): everything DecryptOr can read, ho
 - [Image](#image)
 - [Sound](#sound)
 - [Word Tools](#word-tools)
+- [Links](#links)
 - [Command Line](#command-line)
 - [How the Search Works](#how-the-search-works)
 - [Hosting Your Own Copy](#hosting-your-own-copy)
@@ -138,7 +139,7 @@ Barcodes are only read in the window, not on the command line. OutGuess 0.13 isn
 
 ## Sound
 
-![The Sound page with Morse code at 19.5 kHz in the spectrogram](sound.png)
+![The Sound page with a slow-scan TV picture that was found in a recording](sound.png)
 
 WAV, AIFF, FLAC, MP3, Ogg, M4A and MIDI. Opening one listens for:
 
@@ -160,7 +161,7 @@ MIDI files show their notes, note numbers, lengths, loudness and hidden text.
 
 Nothing is sent anywhere: the words are downloaded once, when you first open one of these, and searched on
 your device. There are two lists. The usual one has the 6 million most common words and phrases
-and is 19 MB. **Word List** on the Nutrimatic page switches to all 22.8 million, which is 58 MB, takes about
+and is 19 MB. **Word List** under Nutrimatic switches to all 22.8 million, which is 58 MB, takes about
 650 MB of memory and is best left to a computer.
 
 ![The Nutrimatic page listing phrases that fit "t__ g____ g_____", with "the great gatsby" first](words.png)
@@ -244,6 +245,26 @@ Use Nutrimatic for anything after 2017.
 
 DecryptOr finds more and puts the likely ones first, but its list has more names and
 abbreviations in it. Wordsmith drops accented letters; DecryptOr reads them as plain ones.
+
+## Links
+
+Paste an ID and it is tried on the sites it could belong to, judging by its length and letters. Those that exist come first.
+
+| Site | What is tried |
+|---|---|
+| YouTube | video, channel, playlist |
+| Imgur | picture, album |
+| Pastebin, Rentry, GitHub Gist | text |
+| Google Drive, MediaFire | file, document, folder |
+| Spotify | track, album, playlist |
+| Discord, Vimeo, X, Steam | invite, video, post, profile |
+| TinyURL, Bitly, is.gd, goo.gl | short link, and where it goes |
+
+Only sites that say truthfully whether something exists are on the list. An Imgur album can't be tested, so it always says "Can't Tell".
+
+Links and longer texts work too. Every link is taken apart: its ID, times hidden in Discord and X IDs, the date of a Wayback Machine copy, text hidden in the address, and what to look at next.
+
+IDs and links are tested by zenscerne.xyz, except for Imgur pictures, which your browser asks for itself.
 
 ## Command Line
 

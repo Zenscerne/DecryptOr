@@ -9,7 +9,7 @@ async function sendForData(path, bytes, options, signal) {
 }
 
 const soundType = b => /^(RIFF....WAVE|OggS|fLaC|ID3|MThd|FORM....AIF|....ftypM4A)/s.test(String.fromCharCode(...b.subarray(0, 12))) || b[0] === 0xff && (b[1] & 0xe6) === 0xe2;
-function decodeThis(text) { page("decode"); reset(); current.text = $("text").value = text.trim(); grow(); run(); }
+function decodeThis(text) { page("decode"); reset(); setInput(text.trim()); run(); }
 const small = (text, onclick) => el("button", { type: "button", className: "link", textContent: text, onclick });
 
 // lookInside opens what was decoded as if it had been dropped.
@@ -23,7 +23,7 @@ function openBytes(bytes, name) {
   const type = pictureType(bytes);
   if (type) return takeFileTo("image", bytes, name, type);
   if (accepts.sound && (soundType(bytes) || /\.(mp3|wav|ogg|flac|mid)$/.test(name))) return takeFileTo("sound", bytes, name, "audio/x");
-  setInput(isText(bytes) ?? bytes, name); steps = []; page("chain"); drawSteps();
+  steps = []; fromFile(isText(bytes) ?? bytes, name);
 }
 
 // card draws one finding.

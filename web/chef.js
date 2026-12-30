@@ -74,10 +74,9 @@ function readCall(text) {
 
 // ---- Magic ----
 const languages = new Intl.DisplayNames("en", { type: "language" });
-const magicButton = data => el("button", { type: "button", className: "link", textContent: "Try CyberChef Magic", onclick: () => cast(data()) });
-let spellData = null;
-async function cast(bytes) {
-  if (bytes) spellData = bytes;
+let spellData = null, spellAfter = false; // whether it looks at what the steps give, or at the input
+async function cast(bytes, after) {
+  if (bytes) { spellData = bytes; spellAfter = after; }
   if (!spellData?.length) { say("There is nothing to look at yet"); return; }
   const box = $("spells"), crib = $("magic-crib").value.trim();
   if (!$("spell").open) $("spell").showModal();
@@ -94,9 +93,8 @@ async function cast(bytes) {
     : [el("p", { className: "hint", textContent: "Magic found nothing." })]);
 }
 function useSpell(recipe) {
-  const text = isText(spellData), more = recipe.map(s => chefStep(s.op, s.args));
-  if (currentPage === "chain") steps.push(...more); // it looked at the output
-  else { setInput(text ?? spellData, "File"); steps = more; page("chain"); }
-  drawSteps();
+  const more = recipe.map(s => chefStep(s.op, s.args));
+  if (spellAfter) steps.push(...more); else steps = more;
+  edited();
 }
 $("magic-go").onclick = () => cast();

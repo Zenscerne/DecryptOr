@@ -36,29 +36,38 @@ function saveFile(data, name) {
 const openLink = url => { if (/^https?:\/\/[^/]/i.test(url)) window.open(url, "_blank", "noopener"); else say("That isn't a web address"); };
 
 // ---- pages ----
-// Every tool has an address of its own, such as #regex, so that it can be linked
-// to and the back button works. shown says what a page does when it opens.
-const links = [...document.querySelectorAll(".rail a[id]")], shown = {}, HOME = "decode";
+// Every tool has an address of its own, such as #sudoku-solver, so that it can be
+// linked to and the back button works. Some share a page: tab says which button in
+// the bar they belong to. shown says what a page does when it opens.
+const PLACES = {
+  decode: { page: "decode" }, image: { page: "image-page" }, sound: { page: "sound-page" }, solvers: { page: "solvers-page" }, links: { page: "links-page" },
+  regex: { page: "words-page" }, pattern: { page: "words-page", tab: "regex", title: "Nutrimatic" }, anagram: { page: "words-page", tab: "regex", title: "Anagram" },
+  "profile-lookup": { page: "site-page", tool: true },
+}, OLD = { chain: "decode", nutrimatic: "pattern", "link-identifier": "links" }; // addresses that have moved
+const links = [...document.querySelectorAll(".rail a[id^=tab-]")], shown = {}, HOME = "decode";
 let currentPage = HOME;
 function page(name) {
   if (location.hash.slice(1).split("?")[0] !== name) history.pushState(null, "", "#" + name);
   openPage(name);
 }
 function openPage(name, query = "") {
-  const mine = $("tab-" + name) || $("tab-" + HOME);
-  currentPage = mine.id.slice(4);
-  for (const t of document.querySelectorAll(".page")) t.hidden = t.id !== mine.dataset.page;
-  for (const t of links) if (t === mine) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
-  document.title = currentPage === HOME ? TITLE : mine.textContent + " | DecryptOr";
-  $("here").textContent = mine.textContent;
+  name = OLD[name] || name;
+  if (!PLACES[name]) name = HOME;
+  const place = PLACES[name], tab = $("tab-" + (place.tab || name));
+  currentPage = name;
+  for (const t of document.querySelectorAll(".page")) t.hidden = t.id !== place.page;
+  for (const t of links) if (t === tab) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+  document.title = name === HOME ? TITLE : (place.title || tab.textContent) + " | DecryptOr";
+  $("here").textContent = place.title || tab.textContent;
   menu(false);
-  if (mine.dataset.tool) openTool(mine.dataset.tool, query);
-  shown[currentPage]?.();
+  if (place.tool) openTool(name, query);
+  shown[name]?.();
 }
 const TITLE = document.title;
 const route = () => { const [name, query] = location.hash.slice(1).split("?"); openPage(name || HOME, query); };
 addEventListener("popstate", route);
-for (const a of links) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); page(a.id.slice(4)); scrollTo(0, 0); };
+const goes = a => { a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); page(a.hash.slice(1)); scrollTo(0, 0); }; return a; };
+links.forEach(goes);
 
 // On a phone the list of tools is behind a button.
 function menu(open) { document.body.classList.toggle("open", open); $("menu").setAttribute("aria-expanded", open); }
@@ -66,70 +75,78 @@ $("menu").onclick = () => menu(!document.body.classList.contains("open"));
 addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("open")) { menu(false); $("menu").focus(); } });
 
 // ---- the ciphertext, which is never saved ----
+// The steps are filled in by the answer. Once they are changed by hand, the page
+// shows what they give instead, until Decode is pressed again.
 const blank = () => ({ text: "", keys: "", word: "", result: null });
-let current = blank();
+let current = blank(), hand = false;
 const TITLES = { solved: "Solved", likely: "Likely", possible: "Possible", decoded: "Decoded", "not solved": "Not Solved", readable: "Already Readable", unknown: "Not Solved", recognised: "Recognised" };
 const TONES = { solved: "good", likely: "good", readable: "good", possible: "warn", decoded: "warn", recognised: "warn" };
 const tone = r => TONES[r.title] || "bad";
 
 function reset() {
-  stop(); current = blank();
-  for (const f of ["text", "keys", "word"]) $(f).value = "";
-  grow();
-  drawResult(); Lamps.dark(); if (!coarse) $("text").focus();
+  stop(); current = blank(); steps = []; output = null; hand = false;
+  for (const f of ["keys", "word"]) $(f).value = "";
+  setInput(""); drawSteps(); drawResult(); Lamps.dark(); if (!coarse) $("text").focus();
 }
 
+const note = text => text ? text[0].toUpperCase() + text.slice(1) : "";
+const verdictLine = (className, title, text) => el("p", { className: "verdict" }, el("b", { className, textContent: title }), el("span", { textContent: text }));
+const answerBox = (shows, ...buttons) => el("div", { className: "answer" + (typeof shows === "string" && shows.length > 160 ? " long" : "") }, typeof shows === "string" ? el("p", { textContent: shows }) : shows, el("div", { className: "join" }, ...buttons));
+const press = (textContent, onclick) => el("button", { type: "button", className: "button", textContent, onclick });
+
 function drawResult() {
-  const r = current.result, box = $("result");
-  $("to-chain").hidden = !(r && r.answers.length && r.answers[0].chain);
-  box.scrollTop = 0;
-  $("samples").hidden = !!r || !!running || !!current.text;
-  box.hidden = !r;
+  const r = current.result, box = $("result"), more = $("more");
+  $("samples").hidden = !!r || !!running || !!current.text || !!inputFile || steps.length > 0;
+  if (hand) { more.hidden = true; return drawOutput(); }
+  box.hidden = more.hidden = !r;
   if (!r) return;
-  const verdict = el("p", { className: "verdict" }, el("b", { className: tone(r), textContent: TITLES[r.title] }), el("span", { textContent: r.note && r.title !== "solved" ? r.note[0].toUpperCase() + r.note.slice(1) : "" }));
+  const verdict = verdictLine(tone(r), TITLES[r.title], r.title === "solved" ? "" : note(r.note));
   if (r.known && r.known.Rows) {
     box.replaceChildren(verdict, el("dl", { className: "facts" }, ...r.known.Rows.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
-      r.known.Link ? el("button", { type: "button", className: "button", textContent: "Look Up the Book", onclick: () => openLink(r.known.Link) }) : "");
-    return;
+      r.known.Link ? press("Look Up the Book", () => openLink(r.known.Link)) : "");
+    more.hidden = true; return;
   }
-  if (!r.answers.length) { box.replaceChildren(verdict, ...guessList(r.guesses), magicButton(() => new TextEncoder().encode(current.decoded || current.text))); return; }
-  const best = r.answers[0], unsolved = tone(r) === "bad";
-  const parts = [verdict];
+  const best = r.answers[0], unsolved = !best || tone(r) === "bad", parts = [verdict], extra = [];
   if (!unsolved) {
-    const main = best.words || best.text, long = main.length > 160;
-    parts.push(el("div", { className: "answer" + (long ? " long" : "") },
-      best.image ? el("p", {}, el("img", { src: `data:${best.image};base64,${best.data}`, alt: "Decoded image" })) : el("p", { textContent: main }),
-      best.data ? el("div", { className: "join" }, el("button", { className: "button", textContent: "Look Inside", onclick: () => lookInside(fromBase64(best.data), "decoded") }), el("button", { className: "button", textContent: "Save File", onclick: () => saveFile(best.data) }))
-        : best.kind === "link" ? el("button", { className: "button", textContent: "Open Link", onclick: () => openLink(main.trim()) })
-        : el("button", { className: "button", textContent: "Copy", onclick: () => copy(main, "Answer") })));
+    const main = best.words || best.text;
+    parts.push(best.image ? answerBox(el("img", { src: `data:${best.image};base64,${best.data}`, alt: "Decoded image" }), press("Look Inside", () => lookInside(fromBase64(best.data), "decoded")), press("Save File", () => saveFile(best.data)))
+      : best.data ? answerBox(main, press("Look Inside", () => lookInside(fromBase64(best.data), "decoded")), press("Save File", () => saveFile(best.data)))
+      : answerBox(main, best.kind === "link" ? press("Open Link", () => openLink(main.trim())) : press("Copy", () => copy(main, "Answer"))));
     if (best.words) parts.push(el("p", { className: "as-words", textContent: best.text }));
-    if (best.name) parts.push(el("p", { className: "named" }, el("span", { textContent: "Cipher" }), el("b", { textContent: best.name })));
     if (best.steps.length) {
       const stat = (k, v) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }));
-      parts.push(el("dl", { className: "stats" }, stat("Layers", best.steps.length), stat("Score", best.score.toFixed(1)),
-        stat("Characters", [...current.decoded || current.text].length.toLocaleString()), stat("Time", timing(r))));
-      parts.push(el("h3", { textContent: "Steps" }), el("ol", { className: "trail" }, ...best.steps.map((s, i) => {
-        const b = el("button", { type: "button", "aria-expanded": false }, el("i", { textContent: i + 1 }), el("b", { textContent: s.op }), el("code", { textContent: s.text }));
-        b.onclick = () => b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true");
-        const li = el("li", {}, b);
-        li.style.setProperty("--deep", i); li.style.setProperty("--all", best.steps.length);
-        return li;
-      })));
+      parts.push(el("dl", { className: "stats" }, best.name && stat("Cipher", best.name), stat("Score", best.score.toFixed(1)), stat("Time", timing(r))));
     }
-  }
-  if (unsolved) parts.push(...guessList(r.guesses));
-  if (tone(r) !== "good") parts.push(magicButton(() => new TextEncoder().encode(current.decoded || current.text)));
+  } else extra.push(...guessList(r.guesses));
   const others = unsolved || r.short ? r.answers.slice(unsolved ? 0 : 1) : r.answers.slice(1).filter(a => a.score > best.score - 12);
-  if (others.length) parts.push(el("h3", { textContent: unsolved ? "Closest Guesses" : "Other Candidates" }),
-    el("ul", { className: "others" }, ...others.map(a => el("li", {}, el("button", { type: "button", title: "Open as chain", onclick: () => toChain(a.chain) },
+  if (others.length) extra.push(el("h2", { textContent: unsolved ? "Closest Guesses" : "Other Candidates" }),
+    el("ul", { className: "others" }, ...others.map(a => el("li", {}, el("button", { type: "button", title: "Use these steps", onclick: () => { steps = parse(a.chain); edited(); scrollTo({ top: 0, behavior: "smooth" }); } },
       el("span", { textContent: a.words || a.text }), el("span", { textContent: a.chain }))))));
-  box.replaceChildren(...parts);
+  box.replaceChildren(...parts); more.replaceChildren(...extra); more.hidden = !extra.length;
 }
+
+// drawOutput shows what steps made by hand give.
+function drawOutput() {
+  const box = $("result"), o = output;
+  box.hidden = !o;
+  if (!o) return;
+  const text = isText(o.bytes), type = !o.html && pictureType(o.bytes), back = current.result?.answers[0];
+  let shows = text ?? snippet(o.bytes.subarray(0, 2000));
+  if (type) { shows = el("img", { alt: "The output, a picture", src: URL.createObjectURL(new Blob([o.bytes], { type })) }); shows.onload = () => URL.revokeObjectURL(shows.src); }
+  else if (o.html) { // drawn in a frame that can't reach anything here
+    shows = el("iframe", { title: "Output", src: "viewer.html" });
+    shows.setAttribute("sandbox", "allow-scripts"); shows.onload = () => shows.contentWindow.postMessage(o.html, "*");
+  }
+  box.replaceChildren(verdictLine("plain", "Output", text == null ? size(o.bytes.length) : ""), answerBox(shows, text == null ? press("Save File", () => saveFile(o.bytes)) : press("Copy", () => copy(text, "Output")), press("Use as Input", useOutput)),
+    back && tone(current.result) !== "bad" ? el("button", { type: "button", className: "link", textContent: "Back to the answer", onclick: () => { adopt(); drawResult(); } }) : "");
+}
+// adopt fills in the steps of the answer.
+function adopt() { const r = current.result, best = r?.answers[0]; hand = false; steps = best && tone(r) !== "bad" ? parse(best.chain) : []; drawSteps(); }
 
 const timing = r => { const ms = r.ms ?? r.seconds * 1000; return ms < 0.1 ? Math.max(1, Math.round(ms * 1000)) + " µs" : ms < 10 ? ms.toFixed(1) + " ms" : ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"; };
 function guessList(guesses) {
   if (!guesses || !guesses.length) return [];
-  return [el("h3", { textContent: "Could Be" }), el("ul", { className: "guesses" }, ...guesses.map(g => {
+  return [el("h2", { textContent: "Could Be" }), el("ul", { className: "guesses" }, ...guesses.map(g => {
     const bar = el("i"); bar.style.width = Math.max(1, g.share * 100) + "%";
     return el("li", {}, el("span", { textContent: g.name }), el("b", { textContent: Math.round(g.share * 100) + "%" }), bar);
   }))];
@@ -144,11 +161,12 @@ function stop() {
 async function run(extra = {}) {
   stop();
   const m = current;
+  if (inputFile) { cast(inputBytes()); return; } // Magic knows more about files
   if (!m.text.trim()) { $("text").focus(); say("Paste a ciphertext first"); return; }
   const start = performance.now(), job = running = { abort: new AbortController(), stage: "" };
   const took = () => (performance.now() - start) / 1000;
   job.clock = setInterval(() => { if (took() > .4) say(`Trying ${job.stage}… ${Math.floor(took())} s`, true); }, 200);
-  $("go").textContent = "Stop"; $("go").classList.add("busy"); $("samples").hidden = true;
+  $("go").textContent = "Stop"; $("go").classList.add("busy"); $("samples").hidden = true; hand = false;
   job.search = setTimeout(Lamps.search, 350);
   try {
     const res = await api("decode", { text: m.text, keys: m.keys.split(",").map(k => k.trim()).filter(Boolean), word: m.word.trim(), max: 26, ...extra }, job.abort.signal);
@@ -165,7 +183,7 @@ async function run(extra = {}) {
       }
     }
     if (running === job) stop();
-    if (current === m) { drawResult(); const best = m.result.answers[0]; if (best && tone(m.result) !== "bad") Lamps.spell(best.words || best.text); else Lamps.dark(); if (coarse) $("result").scrollIntoView({ block: "start", behavior: "smooth" }); }
+    if (current === m) { adopt(); drawResult(); const best = m.result.answers[0]; if (best && tone(m.result) !== "bad") Lamps.spell(best.words || best.text); else Lamps.dark(); if (coarse) $("result").scrollIntoView({ block: "start", behavior: "smooth" }); }
   } catch (e) {
     if (e.name === "AbortError") return;
     if (running === job) stop();
@@ -176,15 +194,18 @@ async function run(extra = {}) {
 $("composer").onsubmit = e => { e.preventDefault(); if (running) { stop(); Lamps.dark(); say("Stopped"); } else run(); };
 for (const f of ["text", "keys", "word"]) $(f).oninput = e => {
   current[f] = e.target.value;
-  if (f === "text") { grow(); $("samples").hidden = !!current.text || !!current.result; if (e.data) Lamps.type(e.data); }
+  if (f !== "text") return;
+  grow(); if (e.data) Lamps.type(e.data);
+  if (hand) return bake();
+  if (current.result) { current.result = null; steps = []; drawSteps(); Lamps.dark(); } // it was about another text
+  drawResult();
 };
 // The box is as high as the text, up to a point.
 function grow() { const t = $("text"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, innerHeight * .4) + "px"; }
 for (const b of document.querySelectorAll("#samples [data-text]")) b.onclick = () => decodeThis(b.dataset.text);
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } };
-$("text").onpaste = () => setTimeout(() => { if (current.text.trim()) run(); }); // no need to press anything
+$("text").onpaste = () => setTimeout(() => { if (!hand && current.text.trim()) run(); }); // no need to press anything
 $("reset").onclick = reset;
-$("to-chain").onclick = () => toChain(current.result.answers[0].chain);
 
 // ---- brute force ----
 $("brute").onclick = () => { if (!current.text.trim()) { $("text").focus(); say("Paste a ciphertext first"); return; } $("crack").showModal(); };
@@ -207,10 +228,9 @@ function pageFor(f, bytes, text) {
 async function takeFile(f) {
   if (f.size > 64e6) { say("That file is too big"); return; }
   const bytes = new Uint8Array(await f.arrayBuffer()), text = isText(bytes);
-  if (currentPage === "chain") return accepts.chain(f, bytes, text);
-  if (currentPage === "regex" && text != null) return ownText(text);
+  if (PLACES[currentPage].page === "words-page" && text != null) return ownText(text);
   const to = pageFor(f, bytes, text);
-  if (to === "decode") return decodeThis(text);
+  if (to === "decode") return hand && currentPage === "decode" ? (setInput(text), bake()) : decodeThis(text);
   page(to); return accepts[to](f, bytes, text);
 }
 
@@ -244,7 +264,7 @@ $("open-any").onclick = () => pickFile("", takeFile);
 let info = { groups: [], aliases: {} };
 addEventListener("DOMContentLoaded", async () => {
   lamps(); drawResult(); route();
-  if (coarse) $("text").placeholder = "Or open a picture, a recording or any other file";
+  if (coarse) { $("text").placeholder = "Or open a picture, a recording or any other file"; for (const h of document.querySelectorAll(".intro h2")) h.textContent = h.textContent.replace(/Drop (.*) here/, "Open $1"); }
   if (/\.github\.io$/.test(location.hostname)) { // the repository has the same name as the site
     const a = $("source"); a.href = `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || location.hostname}`; a.hidden = false;
   }

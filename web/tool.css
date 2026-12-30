@@ -1,10 +1,7 @@
 @font-face { font-family: Zekton; font-weight: 400; src: url(../tektur-latin-400-normal.woff2) format("woff2"); }
 @font-face { font-family: Zekton; font-weight: 600 700; src: url(../tektur-latin-600-normal.woff2) format("woff2"); }
-html { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #3b475b transparent; font-size: 93.75%; }
-body { margin: 0; padding: 24px 28px 40px; color: #e8edf6; background: #10151e; font-family: Zekton, sans-serif; overflow-wrap: anywhere; }
-#tool { display: flex; flex-direction: column; gap: 22px; max-width: 1180px; }
-.toolpage h1 { font-size: 30px !important; } #tool > * { max-width: 100%; min-width: 0; }
+html { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #4b515d transparent; font-size: 93.75%; background: transparent; }
+body { margin: 0; padding: 20px 28px 40px; color: #f3f5ff; background: transparent; font-family: Zekton, sans-serif; overflow-wrap: anywhere; }
+#tool { display: flex; flex-direction: column; gap: 18px; max-width: 1240px; margin: 0 auto; }
+#tool > * { max-width: 100%; min-width: 0; }
 @media (max-width: 860px) { body { padding: 16px 14px 32px; } }
-/* The panels are flat plates here, like the rest of the site. */
-#tool [style*="130% 100%"] { background: #18202c !important; border-color: #18202c !important; border-radius: 8px; box-shadow: none !important; backdrop-filter: none !important; }
-#tool h1, #tool h2, #tool h3 { text-shadow: none !important; filter: none !important; }

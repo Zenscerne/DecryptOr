@@ -77,6 +77,9 @@ func main() {
 	unpack("packed/parts.lzma", "")
 	files["chef/assets/tesseract/lang-data/eng.traineddata.gz"] = zip(open("packed/ocr.lzma"))
 
+	files["links-known.js"] = files["tools/links-known.js"]
+	delete(files, "tools/links-known.js")
+
 	// Each of the website's tools gets a page.
 	for f := range files {
 		slug, ok := strings.CutSuffix(strings.TrimPrefix(f, "tools/"), ".js")
