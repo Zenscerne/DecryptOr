@@ -6,7 +6,7 @@ The details behind the [README](../README.md): everything DecryptOr can read, ho
 - [Accuracy and Speed](#accuracy-and-speed)
 - [Verdicts](#verdicts)
 - [Image](#image)
-- [Sound](#sound)
+- [Audio](#audio)
 - [Word Tools](#word-tools)
 - [Links](#links)
 - [Command Line](#command-line)
@@ -116,7 +116,9 @@ Opening a picture looks for all of this at once:
 
 | | |
 |---|---|
-| Codes | QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode and the common barcodes, also hidden in one colour, one bit or one frame |
+| Codes | QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode and the common barcodes. They can be faint, blurred, turned, made of separate dots, or hidden in one colour, one bit, the difference between two colours, one frame or all frames together |
+| Hidden pictures | something that only shows in one bit, between two colours, under transparent parts or with the contrast turned up |
+| Text in the picture | printed letters, read by a computer. Not on phones, where it is under **Views** |
 | Damaged QR codes | repaired from what is left, also when a corner is gone |
 | Symbols | pigpen with fifteen kinds of key, Templar, Rosicrucian, Dancing Men, Zodiac (Z408), both from Gravity Falls (Bill Cipher and The Author), Standard Galactic, Aurebesh, runes, Quadoo, semaphore, signal flags, Braille, Morse, Wingdings |
 | Low bits | text and files, over the usual orders of colours, bits, rows and columns |
@@ -126,9 +128,15 @@ Opening a picture looks for all of this at once:
 | OutGuess | 0.2 to 0.4, with or without error correction, with a password or the default key |
 | Changed PNGs | a wrong size is worked out from the checksum, and rows below the edge are shown |
 
-The other tools are for doing it by hand: **Bit Planes**, **Low Bits**, **Passwords** (many at
-once, one on each line), **Symbols**, **QR Repair** with a grid you can paint on, **Stereogram**
-and **Edit**.
+The other tools are for doing it by hand:
+
+- **Views** shows the picture in every way that can bring something out: each bit of each colour, two
+  colours laid over each other, the contrast turned up, random colours and more. Any of them can be searched for
+  codes or text
+- **Two Pictures** lays a second picture over the first, for two that look the same or two of noise
+- **Low Bits** reads the bits as data
+- **Passwords** tries many at once, one on each line
+- **Symbols**, **QR Repair** with a grid you can paint on, **Stereogram** and **Edit**
 
 Very small or unusually drawn symbols and Wingdings are the hardest to read, and may come out with wrong
 letters. Pick the alphabet yourself under **Symbols** when it isn't named.
@@ -137,24 +145,34 @@ Symbols from an alphabet it doesn't know get a letter each. **Decode** solves th
 substitution when there is enough text. If it reads the picture wrongly, drag over the part you
 want or change the settings under **Not Right?**
 
+Files hidden with steghide, OpenStego or JPHide aren't supported.
+
 Barcodes are only read in the window, not on the command line. OutGuess 0.13 isn't supported.
 
-## Sound
+## Audio
 
-![The Sound page with a slow-scan TV picture that was found in a recording](sound.png)
+![The Audio page with a slow-scan TV picture that was found in a recording](audio.png)
 
 WAV, AIFF, FLAC, MP3, Ogg, M4A and MIDI. Opening one listens for:
 
-- **Morse** at any height, also above what people hear, or in the difference between left and right
-- **Telephone keys** (DTMF)
+- **Text, pictures and codes in the spectrogram**, also between music, backwards or in one channel only
+- **Morse** in heavy noise, with an uneven hand or a wandering speed or pitch, above what people hear, as clicks or
+  two kinds of beeps, or in the difference between left and right
+- **Telephone keys** (DTMF), also in noise or from a tape that runs too fast or slow
+- **Beeps** that stand for letters: by their number of Hz, in equal steps, or as notes. Five-tone radio calls too
 - **Modems:** Bell 103 and 202, V.21, V.23, teleprinters (RTTY), and any two tones at the usual speeds
-- **Slow-scan TV (SSTV):** Martin, Scottie, Robot 36 and 72, PD, Wraase SC2-180. A picture that
-  leans is put straight, and one without its beginning is often still found
+- **Radio:** packets (AX.25 and APRS), PSK31 and the header of American emergency alerts (SAME)
+- **Slow-scan TV (SSTV):** Martin, Scottie, Robot, PD, Wraase SC2, Pasokon, MP and MR. A picture that leans is
+  put straight. One without its beginning, tuned too high or low, played backwards or in heavy noise is
+  mostly still found
 - **Sounds too high to hear**, with a button that plays them lower
 - **Left and right** that are almost the same, or cancel each other out
 - **Low bits**, tags, cover pictures and files behind the end
 
-The spectrogram goes up to the highest tone in the file. Scroll to zoom, drag to move and click to
+Noise can be too loud for all of this. Morse is safe until the noise is about 10 dB louder than the signal, telephone
+keys until 5 dB, and SSTV until they are about the same. Beyond that, letters go wrong or nothing is found.
+
+The spectrogram goes up to the highest tone in the file, and can be searched for codes and text by hand. Scroll to zoom, drag to move and click to
 play from there. It can also play backwards or at another speed, and save what you hear.
 
 MIDI files show their notes, note numbers, lengths, loudness and hidden text.

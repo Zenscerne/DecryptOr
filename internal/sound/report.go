@@ -3,6 +3,8 @@ package sound
 import (
 	"fmt"
 	"math"
+	"runtime/debug"
+	"strings"
 
 	"decryptor/internal/stego"
 )
@@ -13,11 +15,11 @@ func look(x []float32, rate int, where string) (out []stego.Finding) {
 		if s == nil {
 			return
 		}
-		f := stego.Finding{Title: s.Kind, Rows: s.Rows, Text: s.Text, Look: true}
+		f := stego.Finding{Title: s.Kind, Rows: s.Rows, Text: s.Text, Look: !s.Plain}
 		if where != "" {
 			f.Rows = append([][2]string{{"Channel", where}}, f.Rows...)
 		}
-		if s.Raw != "" {
+		if s.Raw != "" && s.Raw != strings.ReplaceAll(s.Text, " ", "") {
 			f.Rows = append(f.Rows, [2]string{"Code", s.Raw})
 		}
 		if s.Picture != nil {
@@ -27,6 +29,8 @@ func look(x []float32, rate int, where string) (out []stego.Finding) {
 		}
 		out = append(out, f)
 	}
+	full, most := x, rate
+	x, rate = thin(x, rate, 11000) // nearly everything is made for a telephone or a small radio
 	tv := SSTV(x, rate)
 	for i := range tv {
 		add(&tv[i])
@@ -36,12 +40,43 @@ func look(x []float32, rate int, where string) (out []stego.Finding) {
 	}
 	d := DTMF(x, rate)
 	add(d)
+	if p := packets(x, rate); len(p) > 0 {
+		for i := range p {
+			add(&p[i])
+		}
+		return
+	}
 	if d == nil {
+		wide, more := thin(full, most, 20000)
+		list := beepsOf(wide, more)
+		named := name(list)
+		if named != nil && named.Score > 2 {
+			add(named)
+			return
+		}
 		m := Modem(x, rate)
-		if k := Morse(x, rate); k != nil && k.Score > .5 && (m == nil || k.Score > m.Score) {
-			add(k)
-		} else {
+		k := Morse(wide, more)
+		if len(k) == 0 && most > more {
+			for _, f := range peaks(full, most, 3) {
+				if f > float64(more)*.4 { // too high for what is left
+					k = Morse(full, most)
+					break
+				}
+			}
+		}
+		switch {
+		case len(k) > 0 && (m == nil || m.Data != nil || k[0].Score > m.Score+.4):
+			for i := range k {
+				add(&k[i])
+			}
+		case m != nil && (named == nil || m.Score > named.Score):
 			add(m)
+		default:
+			if p := psk31(x, rate); p != nil {
+				add(p)
+			} else {
+				add(named)
+			}
 		}
 	}
 	return
@@ -73,6 +108,7 @@ func high(x []float32, rate int) (share, loudest float64) {
 // Report looks for messages in every channel, and in what sets the first two
 // apart.
 func Report(data [][]float32, rate int) (out []stego.Finding) {
+	defer debug.SetGCPercent(debug.SetGCPercent(30)) // a browser gives little room
 	if len(data) == 0 || len(data[0]) == 0 || rate <= 0 {
 		return nil
 	}

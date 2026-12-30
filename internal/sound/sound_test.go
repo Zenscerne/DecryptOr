@@ -59,7 +59,7 @@ func TestMorse(t *testing.T) {
 			}
 			tp.tone(0, 2*u, 0)
 		}
-		if s := Morse(tp.noise(.05), rate); s == nil || strings.TrimSpace(s.Text) != "SOS THE KEY IS 42" {
+		if s := Morse(tp.noise(.05), rate); len(s) == 0 || s[0].Text != "SOS THE KEY IS 42" {
 			t.Errorf("%v: %+v", c, s)
 		}
 	}
@@ -188,16 +188,11 @@ func TestFiles(t *testing.T) {
 }
 
 func TestQuiet(t *testing.T) {
-	r := rand.New(rand.NewSource(2))
-	for range 5 {
-		x := make([]float32, rate*8)
-		v := 0.0
-		for i := range x {
-			v = v*.98 + r.NormFloat64()*.05
-			x[i] = float32(v + .2*math.Sin(float64(i)*.1)*math.Sin(float64(i)*.0007))
-		}
-		if f := Report([][]float32{x}, rate); len(f) > 0 {
-			t.Errorf("found %+v in noise", f[0])
+	for _, q := range quietSounds(1) {
+		for _, f := range Report([][]float32{q.x}, rate) {
+			if f.Look {
+				t.Errorf("%s: found %s %.80q", q.name, f.Title, f.Text)
+			}
 		}
 	}
 }

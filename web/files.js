@@ -1,5 +1,5 @@
 "use strict";
-// ---- shared by the Image and Sound pages ----
+// ---- shared by the Image and Audio pages ----
 
 // send posts a file as it is, with the options beside it.
 const send = (path, bytes, options = {}, signal) => Engine.ask(path, { body: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes.buffer ? bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) : bytes), options: JSON.stringify(options), signal });
@@ -22,7 +22,7 @@ function lookInside(bytes, name) {
 function openBytes(bytes, name) {
   const type = pictureType(bytes);
   if (type) return takeFileTo("image", bytes, name, type);
-  if (accepts.sound && (soundType(bytes) || /\.(mp3|wav|ogg|flac|mid)$/.test(name))) return takeFileTo("sound", bytes, name, "audio/x");
+  if (accepts.audio && (soundType(bytes) || /\.(mp3|wav|ogg|flac|mid)$/.test(name))) return takeFileTo("audio", bytes, name, "audio/x");
   steps = []; fromFile(isText(bytes) ?? bytes, name);
 }
 

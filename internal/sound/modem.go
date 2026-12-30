@@ -201,7 +201,7 @@ func (m modem) read(x []float32, rate int) *Signal {
 			s.Score *= .8
 		}
 	}
-	if s.Score < .55 {
+	if s.Score < .55 || len(s.Text) > 7 && strings.Trim(s.Text, s.Text[:1]) == "" { // the same letter again and again is only a hum
 		return nil
 	}
 	return s
@@ -238,6 +238,20 @@ func twoTones(x []float32, rate int, low, high float64) *Signal {
 	win := max(rate/40, 16)
 	hop := max(win/6, 1)
 	d, loud := lean(x, rate, high, low, win, hop)
+	// Music has many tones at once. This has two, and nothing else.
+	p, q := strength(x, rate, low, win, hop), strength(x, rate, high, win, hop)
+	two, all := 0.0, 0.0
+	for i := range p {
+		if loud[i] > .35 {
+			two += 2 * math.Max(p[i], q[i]) * math.Max(p[i], q[i])
+			for k := max(0, i*hop-hop/2); k < min(len(x), i*hop+hop/2); k++ {
+				all += float64(x[k]) * float64(x[k]) / float64(hop)
+			}
+		}
+	}
+	if two < .5*all {
+		return nil
+	}
 	type run struct {
 		s, n int
 	}

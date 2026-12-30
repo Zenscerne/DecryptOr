@@ -373,3 +373,11 @@ func TestSpammimic(t *testing.T) {
 		t.Errorf("a letter was taken for spam: %+v", s)
 	}
 }
+
+func TestPlainFlag(t *testing.T) {
+	for text, want := range map[string]string{"PUZZLE{A_SHADOW_IN_BRASS}": "readable", "flag{look behind the clock}": "readable", "SXCCOH{D_VKDGRZ_LQ_EUDVV}": ""} {
+		if s := Solve(text, Options{}).Summary(); (s.Title == "readable") != (want != "") {
+			t.Errorf("%s: %s", text, s.Title)
+		}
+	}
+}

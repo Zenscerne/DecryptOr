@@ -25,7 +25,7 @@
   <div class="set">
     <a id="tab-decode" href="#decode"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2.6M10 14.9v2.6M2.5 10h2.6M14.9 10h2.6M4.7 4.7l1.8 1.8M13.5 13.5l1.8 1.8M4.7 15.3l1.8-1.8M13.5 6.5l1.8-1.8"/></svg>Decode</a>
     <a id="tab-image" href="#image"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 3.5h15v13h-15zM2.5 13.5l4.5-4.5 4 4 2.5-2.5 4 4"/><circle class="f" cx="13.2" cy="7.2" r="1.5"/></svg>Image</a>
-    <a id="tab-sound" href="#sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 8.5v3M6.2 5.5v9M10 2.5v15M13.8 6.5v7M17.5 8.5v3"/></svg>Sound</a>
+    <a id="tab-audio" href="#audio"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 8.5v3M6.2 5.5v9M10 2.5v15M13.8 6.5v7M17.5 8.5v3"/></svg>Audio</a>
     <a id="tab-regex" href="#regex"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="f" d="M3 13.5h3.5V17H3z"/><path d="M12.5 3v9M8.6 5.3l7.8 4.4M16.4 5.3L8.6 9.7"/></svg>Regex</a>
     <a id="tab-links" href="#links"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 6.5L11 4a3.6 3.6 0 0 1 5 5l-2.5 2.5M11.5 13.5L9 16a3.6 3.6 0 0 1-5-5l2.5-2.5M7.7 12.3l4.6-4.6"/></svg>Links</a>
   </div>
@@ -184,22 +184,22 @@
   </section>
   <section class="panel viewer" aria-label="Picture">
     <div id="i-view" class="canvas"><canvas id="i-canvas" hidden></canvas><div id="i-intro" class="intro"><h2>Drop a picture here</h2><p>It looks for all of this by itself:</p>
-      <ul><li><b>QR codes and barcodes</b>, damaged ones too</li><li><b>Symbol ciphers</b> such as pigpen, Dancing Men, semaphore and Braille</li><li><b>Text and files</b> in the low bits</li><li><b>Metadata</b>, places and comments</li><li><b>Files</b> hidden inside or after the end</li><li><b>gifshuffle</b> and <b>OutGuess</b> messages</li></ul>
+      <ul><li><b>QR codes, Data Matrix and barcodes</b>, even faint, damaged, made of dots or split between colours</li><li><b>Hidden pictures</b> in single bits, faint shades and under transparency</li><li><b>Printed text</b></li><li><b>Symbol ciphers</b> such as pigpen, Dancing Men, semaphore and Braille</li><li><b>Text and files</b> in the low bits</li><li><b>Metadata</b>, places and comments</li><li><b>Files</b> hidden inside or after the end</li><li><b>gifshuffle</b> and <b>OutGuess</b> messages</li></ul>
       <p>Pasting works too, and so does any other kind of file.</p></div><p id="i-hint" class="hint" hidden></p><div id="i-box" class="cropbox" hidden></div></div>
     <div class="under"><span id="i-name"></span><button type="button" id="i-out" class="button small" aria-label="Zoom out">−</button><button type="button" id="i-fit" class="button small">Fit</button><button type="button" id="i-in" class="button small" aria-label="Zoom in">+</button></div>
   </section>
   <section class="panel tool" aria-label="Result"><div id="i-panel" class="scroll"></div></section>
 </main>
 
-<main id="sound-page" class="page picture" hidden>
-  <div class="heading"><h1 class="title">Sound</h1></div>
-  <section class="panel side" aria-label="Sound tools">
+<main id="audio-page" class="page picture" hidden>
+  <div class="heading"><h1 class="title">Audio</h1></div>
+  <section class="panel side" aria-label="Audio tools">
     <button type="button" id="s-open" class="button main">Open File</button>
     <div id="s-tools" class="chips stack" role="radiogroup" aria-label="Tool"></div>
   </section>
   <section class="panel viewer" aria-label="Spectrogram">
     <div id="s-view" class="canvas"><canvas id="s-canvas" hidden></canvas><i id="s-now" class="playhead" hidden></i><div id="s-intro" class="intro"><h2>Drop a recording here</h2><p>It listens for all of this by itself:</p>
-      <ul><li><b>SSTV</b> pictures (slow-scan TV)</li><li><b>Morse code</b>, also too high to hear</li><li><b>Phone keys</b> (DTMF)</li><li><b>Modems</b> and teleprinters</li><li><b>Left and right</b> that hide something between them</li><li><b>Low bits</b>, tags, cover pictures and hidden files</li></ul>
+      <ul><li><b>Spectrogram</b> text, pictures and codes</li><li><b>SSTV</b> pictures (slow-scan TV)</li><li><b>Morse code</b>, also in noise or too high to hear</li><li><b>Phone keys</b> and beeps that spell words</li><li><b>Modems</b>, packet radio and PSK31</li><li><b>Low bits</b>, tags, cover pictures and hidden files</li></ul>
       <p>MIDI files work too, for their notes and hidden text.</p></div><p id="s-hint" class="hint" hidden></p></div>
     <div class="under player"><button type="button" id="s-play" class="button small" disabled>Play</button><span id="s-name"></span><span id="s-at"></span></div>
   </section>
@@ -250,8 +250,11 @@
 <script src="links-known.js"></script>
 <script src="links.js"></script>
 <script src="files.js"></script>
+<script src="spectro.js"></script>
+<script src="codes.js"></script>
+<script src="views.js"></script>
 <script src="image.js"></script>
-<script src="sound.js"></script>
+<script src="audio.js"></script>
 <div id="drop" class="dropping" hidden><p>Drop it anywhere</p></div>
 </body>
 </html>

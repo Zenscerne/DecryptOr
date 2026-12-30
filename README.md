@@ -15,8 +15,8 @@ it provides:
 - automatic decoding for [145 ciphers and encodings](docs/REFERENCE.md#ciphers-and-encodings), up to 30 layers deep
 - key finding for vigenère, substitution, transposition, playfair, hill, enigma and more
 - every cyberchef operation, which you can combine with the ciphers and edit step by step
-- [image tools](docs/REFERENCE.md#image) for barcodes, broken qr codes, symbol ciphers, hidden bits, metadata, gifshuffle and outguess
-- [audio tools](docs/REFERENCE.md#sound) for spectrograms, morse, phone keys, modems, slow-scan tv and midi
+- [image tools](docs/REFERENCE.md#image) for barcodes and qr codes (hidden, broken or drawn with dots), hidden pictures, symbol ciphers, hidden bits, metadata, gifshuffle and outguess
+- [audio tools](docs/REFERENCE.md#audio) for text, pictures and codes in spectrograms, faint morse, phone keys, tones, modems, packet radio, slow-scan tv and midi
 - [word tools](docs/REFERENCE.md#word-tools), with nutrimatic patterns, regex and anagrams over up to 22.8 million words and phrases
 - [link tools](docs/REFERENCE.md#links) that try an id on the sites it could belong to, and take links apart
 - solvers for lights out, nonogram, minesweeper, loopover, slider, sudoku, sokoban and laser mirrors

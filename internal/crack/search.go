@@ -114,6 +114,10 @@ func Solve(text string, opt Options) Report {
 		return Report{Known: k}
 	}
 
+	if plainFlag(text) {
+		return Report{Results: []Result{{Kind: "flag", Plain: text, Score: 9}}}
+	}
+
 	if !opt.Deep && !opt.full && len(opt.Crib) == 0 && len(opt.Keys) == 0 {
 		if r, ok := fastSolve(text, opt.MaxDepth); ok {
 			r.Words = wordsOf(r)
@@ -1015,4 +1019,24 @@ func wordsOf(r Result) string {
 		return ""
 	}
 	return b.spaced(b.ct)
+}
+
+var flagShape = regexp.MustCompile(`^\s*[A-Za-z0-9_]{2,16}\{([A-Za-z]+(?:[_\- ][A-Za-z]+)+)[.!?]?\}\s*$`)
+
+// plainFlag is true for a flag made of words, such as FLAG{LOOK_BEHIND_YOU}. There
+// is nothing left to decode, although the strokes between the words hide them from
+// the check for English.
+func plainFlag(text string) bool {
+	m := flagShape.FindStringSubmatch(text)
+	if m == nil {
+		return false
+	}
+	known, all := 0, 0
+	for _, w := range strings.FieldsFunc(m[1], func(r rune) bool { return r == '_' || r == '-' || r == ' ' }) {
+		all += len(w)
+		if len(w) < 3 && slices.Contains(strings.Fields("A I AM AN AS AT BE BY DO GO HE IF IN IS IT ME MY NO OF ON OR SO TO UP US WE"), strings.ToUpper(w)) || len(w) > 2 && lang.Rank(cipher.Letters(w)) >= 0 {
+			known += len(w)
+		}
+	}
+	return all > 5 && known*5 >= all*4
 }

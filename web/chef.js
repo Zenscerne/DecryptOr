@@ -1,6 +1,7 @@
 "use strict";
 // ---- CyberChef's operations, run by its own engine in the background ----
-const Chef = (() => {
+function newChef(quiet) {
+  const tell = quiet ? () => {} : say;
   let worker, ready, list, next = 0, last = Promise.resolve();
   const waiting = new Map();
   function start() {
@@ -9,15 +10,15 @@ const Chef = (() => {
       worker.onerror = e => { e.preventDefault(); no(new Error("CyberChef's engine could not start")); };
       worker.onmessage = ({ data: { action, data } }) => {
         if (action === "workerLoaded") { worker.postMessage({ action: "docURL", data: new URL("chef", document.baseURI).href }); yes(); }
-        else if (action === "bakeComplete" || action === "bakeError") { const w = waiting.get(data.id); waiting.delete(data.id); if (/^(Loading|Spinning|Status)/.test($("status").textContent)) say(""); w?.(action === "bakeError" ? { error: { displayStr: data.error }, progress: 0 } : data); }
-        else if (action === "statusMessage" && /^(Loading|Spinning|Status)/.test(data.message)) say(data.message, true);
+        else if (action === "bakeComplete" || action === "bakeError") { const w = waiting.get(data.id); waiting.delete(data.id); if (/^(Loading|Spinning|Status)/.test($("status").textContent)) tell(""); w?.(action === "bakeError" ? { error: { displayStr: data.error }, progress: 0 } : data); }
+        else if (action === "statusMessage" && /^(Loading|Spinning|Status)/.test(data.message)) tell(data.message, true);
       };
     });
   }
   async function send(bytes, recipe, options) {
     if (!worker) start();
-    const slow = setTimeout(() => say("Loading CyberChef…", true), 500);
-    try { await ready; } finally { if (slow) { clearTimeout(slow); say(""); } }
+    const slow = setTimeout(() => tell("Loading CyberChef…", true), 500);
+    try { await ready; } finally { if (slow) { clearTimeout(slow); tell(""); } }
     return new Promise(yes => {
       const id = ++next, input = bytes.slice().buffer;
       waiting.set(id, yes);
@@ -34,7 +35,8 @@ const Chef = (() => {
     // bake resolves to null when it was stopped.
     bake: (bytes, recipe, options) => last = last.catch(() => {}).then(() => send(bytes, recipe, options)),
   };
-})();
+}
+const Chef = newChef(), Reader = newChef(true); // the second reads letters in pictures, so that nothing else has to wait for it
 
 // What an argument starts out as, and an operation with its usual settings.
 function usual(a) {

@@ -40,9 +40,9 @@ const openLink = url => { if (/^https?:\/\/[^/]/i.test(url)) window.open(url, "_
 // linked to and the back button works. Some share a page: tab says which button in
 // the bar they belong to. shown says what a page does when it opens.
 const PLACES = {
-  decode: { page: "decode" }, image: { page: "image-page" }, sound: { page: "sound-page" }, solvers: { page: "solvers-page" }, links: { page: "links-page" },
+  decode: { page: "decode" }, image: { page: "image-page" }, audio: { page: "audio-page" }, solvers: { page: "solvers-page" }, links: { page: "links-page" },
   regex: { page: "words-page" }, pattern: { page: "words-page", tab: "regex", title: "Nutrimatic" }, anagram: { page: "words-page", tab: "regex", title: "Anagram" },
-}, OLD = { chain: "decode", nutrimatic: "pattern", "link-identifier": "links", "profile-lookup": "links" }; // addresses that have moved
+}, OLD = { chain: "decode", nutrimatic: "pattern", "link-identifier": "links", "profile-lookup": "links", sound: "audio" }; // addresses that have moved
 const links = [...document.querySelectorAll(".rail a[id^=tab-]")], shown = {}, HOME = "decode";
 let currentPage = HOME;
 function page(name) {
@@ -240,7 +240,7 @@ const accepts = {}; // what a page does with a file: accepts[page](file, bytes, 
 // pageFor says where a file belongs, by what is in it and not by its name.
 function pageFor(f, bytes, text) {
   if (pictureType(bytes) || /^image\//.test(f.type)) return "image";
-  if (soundType(bytes) || /^audio\//.test(f.type) || /\.midi?$/i.test(f.name)) return "sound";
+  if (soundType(bytes) || /^audio\//.test(f.type) || /\.midi?$/i.test(f.name)) return "audio";
   return text == null ? "image" : "decode"; // Image also says what is in files that aren't pictures
 }
 async function takeFile(f) {

@@ -74,8 +74,11 @@ var signatures = []signature{
 	{"\x7fELF", "Linux program", "elf", func(b []byte) (int, bool) { return 0, len(b) > 20 && b[4] < 3 && b[5] < 3 && b[6] == 1 }},
 }
 
+// jpegEnd finds where a JPEG stops. One without a size or without a picture is only
+// two bytes that look like the start of one.
 func jpegEnd(b []byte) (int, bool) {
 	p := 2
+	size, scan := false, false
 	for p+4 <= len(b) {
 		if b[p] != 0xff {
 			return 0, false
@@ -86,7 +89,7 @@ func jpegEnd(b []byte) (int, bool) {
 			p++
 			continue
 		case m == 0xd9:
-			return p + 2, true
+			return p + 2, size && scan
 		case m < 0xc0 || m >= 0xd0 && m <= 0xd8 && m != 0xd8:
 			return 0, false
 		}
@@ -94,14 +97,19 @@ func jpegEnd(b []byte) (int, bool) {
 		if n < 2 {
 			return 0, false
 		}
+		if m >= 0xc0 && m <= 0xcf && m != 0xc4 && m != 0xc8 && m != 0xcc && p+9 < len(b) {
+			parts := int(b[p+9])
+			size = n == 8+3*parts && parts > 0 && parts < 5 && b[p+7]|b[p+8] != 0
+		}
 		p += 2 + n
 		if m == 0xda {
+			scan = true
 			for p+1 < len(b) && !(b[p] == 0xff && b[p+1] != 0 && (b[p+1] < 0xd0 || b[p+1] > 0xd7)) {
 				p++
 			}
 		}
 	}
-	return len(b), p > 100 && p >= len(b)-2
+	return len(b), size && p > 100 && p >= len(b)-2
 }
 
 func gifEnd(b []byte) (int, bool) {

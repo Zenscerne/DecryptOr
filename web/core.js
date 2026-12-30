@@ -35,8 +35,9 @@ const Engine = (() => {
 
   function worker(warm) {
     const w = new Worker(at("engine.js")), waiting = new Map();
-    w.onmessage = ({ data }) => { if (data.dead) { for (const f of waiting.values()) f({ end: true, error: "The engine stopped. Reload the page." }); return; } waiting.get(data.id)?.(data); };
-    w.onerror = e => { e.preventDefault(); for (const f of waiting.values()) f({ end: true, error: "The engine stopped. Reload the page." }); };
+    const gone = () => { for (const f of waiting.values()) f({ end: true, error: "That was too much for this browser. Try something smaller." }); w.terminate(); for (const k in lanes) if (lanes[k].w === w) delete lanes[k]; }; // the next one gets a new engine
+    w.onmessage = ({ data }) => { if (data.dead) { gone(); return; } waiting.get(data.id)?.(data); };
+    w.onerror = e => { e.preventDefault(); gone(); };
     return { w, waiting, ready: compiled().then(program => w.postMessage({ program, warm })) };
   }
   const lane = name => lanes[name] ||= worker(name === "text");

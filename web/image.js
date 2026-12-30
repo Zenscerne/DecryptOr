@@ -1,7 +1,7 @@
 "use strict";
 // ---- pictures ----
 const I = { bytes: null, name: "", pix: null, w: 0, h: 0, info: null, past: [], tool: "found", zoom: 0, x: 0, y: 0, job: 0 };
-const TOOLS = [["found", "Found"], ["planes", "Bit Planes"], ["bits", "Low Bits"], ["keys", "Passwords"], ["symbols", "Symbols"], ["qr", "QR Repair"], ["stereo", "Stereogram"], ["edit", "Edit"]];
+const TOOLS = [["found", "Found"], ["views", "Views"], ["bits", "Low Bits"], ["keys", "Passwords"], ["symbols", "Symbols"], ["qr", "QR Repair"], ["stereo", "Stereogram"], ["two", "Two Pictures"], ["edit", "Edit"]];
 $("i-tools").append(...TOOLS.map(([k, name]) => el("label", {}, el("input", { type: "radio", name: "i-tool", value: k, checked: k === "found", onchange: () => useTool(k) }), el("span", { textContent: name }))));
 const panel = $("i-panel"), icanvas = $("i-canvas");
 let shownPix = null; // what the canvas shows, when that isn't the picture itself
@@ -101,80 +101,144 @@ function useTool(name) {
 }
 const panels = {};
 
-let codesWorker, codeJobs = new Map(), codeNext = 0;
-function readCodes(pix, w, h, quick) {
-  if (!codesWorker) {
-    codesWorker = new Worker(at("codes-worker.js"));
-    codesWorker.onmessage = ({ data }) => { codeJobs.get(data.id)?.(data.out); codeJobs.delete(data.id); };
-    codesWorker.onerror = () => { for (const f of codeJobs.values()) f([]); codeJobs.clear(); };
+let codeWorkers = {}, codeJobs = new Map(), codeNext = 0;
+const readCodes = (pix, w, h, quick) => toWorker({ pix, w, h, quick });
+function toWorker({ pix, ...more }) {
+  const which = more.clues ? "clues" : "codes"; // side by side, they take half as long
+  if (!codeWorkers[which]) {
+    const w = codeWorkers[which] = new Worker(at("codes-worker.js"));
+    w.onmessage = ({ data }) => { codeJobs.get(data.id)?.(data.out); codeJobs.delete(data.id); };
+    w.onerror = () => { for (const f of codeJobs.values()) f([]); codeJobs.clear(); };
   }
-  return new Promise(yes => { const id = ++codeNext; codeJobs.set(id, yes); codesWorker.postMessage({ id, pix: pix.slice().buffer, w, h, quick }); });
+  return new Promise(yes => { const id = ++codeNext; codeJobs.set(id, yes); codeWorkers[which].postMessage({ id, pix: pix.slice().buffer, ...more }); });
 }
+
+// dull is text that says the same few letters again and again, as a flat part of a picture does.
+const dull = t => t?.length > 20 && new Set(Array.from({ length: t.length - 2 }, (_, i) => t.slice(i, i + 3))).size < t.length * .4;
 
 // Found: everything that can be found without being asked for.
 panels.found = async () => {
   if (I.found) { panel.replaceChildren(...I.found); return; }
   const job = I.job, list = I.found = [], box = el("div", { className: "cards" }), wait = el("p", { className: "hint", textContent: "Looking…" });
-  const add = (c, first) => { if (job !== I.job) return; first ? list.unshift(c) : list.push(c); if (I.tool === "found") panel.replaceChildren(...list, ...(left ? [wait] : list.length ? [] : [el("p", { className: "hint", textContent: "Nothing found." })])); };
+  const add = (c, first = 0) => { if (job !== I.job) return; c.rank = +first; const at = list.findIndex(o => o.rank < c.rank); at < 0 ? list.push(c) : list.splice(at, 0, c); // codes, then hidden pictures, then the rest
+    if (I.tool === "found") panel.replaceChildren(...list, ...(left ? [wait] : list.length ? [] : [el("p", { className: "hint", textContent: "Nothing found." })])); };
   let left = 1;
   panel.replaceChildren(wait);
   const work = [
-    send("picture/report", I.bytes, { whole: false }).then(r => r.json()).then(found => { for (const f of found.sort((a, b) => !!b.look - !!a.look)) add(card(f)); }),
+    send("picture/report", I.bytes, { whole: false }).then(r => r.json()).then(found => { for (const f of found.sort((a, b) => !!b.look - !!a.look)) if (!(/low bits/.test(f.title) && dull(f.text))) add(card(f)); }),
     I.pix && (async () => {
-      const codes = await readCodes(I.pix, I.w, I.h);
-      for (const c of codes) add(card({ title: codeName(c.format) + (c.where ? " " + c.where : ""), text: c.text, data: isText(c.bytes) == null ? c.bytes : null, name: "code.bin", look: true, rows: c.format === "EAN13" && /^97[89]/.test(c.text) ? [["Kind", "A book number"]] : [] }), true);
-      if (codes.length) return;
-      if (I.w * I.h < 4e6) symbolsToo();
+      let codes = await readCodes(I.pix, I.w, I.h, true), symbols;
+      if (!codes.length) { // a longer look, and symbols at the same time
+        if (I.w * I.h < 4e6 && job === I.job) symbols = symbolsToo();
+        codes = await readCodes(I.pix, I.w, I.h);
+      }
+      for (const c of codes) add(codeCard(c), 2);
+      if (codes.length) { symbols?.drop(); return; }
       const r = await (await send("picture/qr", ...now())).json();
       if (job !== I.job || !r.found) return;
       const best = r.results[0], more = [small("Open in QR Repair", () => { I.qr = r; pickTool("qr"); })];
       if (best && !best.partial) add(card({ title: "A damaged QR code, repaired", text: best.text, look: true, more, rows: [["Wrong", best.fixed], ["Missing", best.missing]].filter(r => r[1]).map(r => [r[0], plural(r[1], "byte", "bytes")]) }), true);
       else add(card({ title: "This looks like a QR code that can't be read", text: best?.text, note: best ? "Some of it was recovered. The question marks are lost." : "It may be possible to repair it by hand.", look: true, more }), true);
     })(),
+    I.pix && (async () => {
+      const exact = !/JPEG|WebP/i.test(I.info?.format || "JPEG") && I.w * I.h < 2e7;
+      for (const c of await toWorker({ pix: I.pix, w: I.w, h: I.h, clues: true, exact })) if (job === I.job) add(viewCard(c), 1);
+    })(),
   ].filter(Boolean);
-  const symbolsToo = () => work.push(send("picture/symbols", ...now()).then(r => r.json()).then(s => {
+  const symbolsToo = () => { let off = false, mine; work.push(send("picture/symbols", ...now()).then(r => r.json()).then(s => {
       const best = s.readings?.[0];
-      if (best?.sure) add(card({ title: (best.score > .5 ? "" : "Looks like ") + best.name.replace(/ \(.*/, ""), text: best.text, look: true, more: [small("Open in Symbols", () => { I.sym = s; pickTool("symbols"); })] }), true);
-    }));
+      if (best?.sure && !off) add(mine = card({ title: (best.score > .5 ? "" : "Looks like ") + best.name.replace(/ \(.*/, ""), text: best.text, look: true, more: [small("Open in Symbols", () => { I.sym = s; pickTool("symbols"); })] }), true);
+    })); return { drop() { off = true; if (list.includes(mine)) { list.splice(list.indexOf(mine), 1); mine.remove(); } } }; };
   work.push(...[
     I.info?.frames > 1 && (async () => {
-      const seen = new Set();
+      const seen = new Set(); let light, dark;
       for (let n = 1; n < Math.min(I.info.frames, 150) && job === I.job; n++) {
         const [info, pix] = await sendForData("picture/open", I.bytes, { frame: n });
         for (const c of await readCodes(pix, info.w, info.h, true)) if (!seen.has(c.text)) { seen.add(c.text); add(card({ title: `${codeName(c.format)} in frame ${n + 1}`, text: c.text, look: true }), true); }
+        // A code can also be spread over the frames.
+        if (info.w === I.w && info.h === I.h) { light ||= I.pix.slice(); dark ||= I.pix.slice(); for (let i = 0; i < pix.length; i++) { if (pix[i] > light[i]) light[i] = pix[i]; if (pix[i] < dark[i]) dark[i] = pix[i]; } }
       }
+      for (const [pix, how] of [[dark, "darkest"], [light, "lightest"]]) if (pix && job === I.job) for (const c of await readCodes(pix, I.w, I.h, true)) if (!seen.has(c.text)) { seen.add(c.text); add(card({ title: `${codeName(c.format)} spread over the frames`, note: `It is in the ${how} parts of all of them.`, text: c.text, look: true }), true); }
     })(),
   ].filter(Boolean));
+  if (I.pix && !coarse && I.w * I.h < 1.2e7) work.push(textIn(I.pix, I.w, I.h).then(t => t && add(card({ title: "Text in the picture", text: t }))));
   for (let i = 0; i < work.length; i++) await work[i].catch(e => job === I.job && e.name !== "AbortError" && say(e.message)); // more can be added on the way
 
   left = 0; if (job === I.job && I.tool === "found") panel.replaceChildren(...list, ...(list.length ? [] : [el("p", { className: "hint", textContent: "Nothing found." })]),
     small("Show Words in the File", async e => { e.target.remove(); const all = await (await send("picture/report", I.bytes, { whole: true })).json(), w = all.find(f => f.title === "Words in the file"); add(card(w || { title: "Words in the file", note: "There are none." })); }));
 };
+const codeCard = c => card({ title: codeName(c.format) + (c.where ? " " + c.where : ""), text: c.text, data: isText(c.bytes) == null ? c.bytes : null, name: "code.bin", look: true, rows: c.format === "EAN13" && /^97[89]/.test(c.text) ? [["Kind", "A book number"]] : [] });
+// viewCard shows a view in which something can be seen.
+function viewCard(c) {
+  const k = Math.min(1, 340 / I.w, 260 / I.h), w = Math.max(1, Math.round(I.w * k)), h = Math.max(1, Math.round(I.h * k)), pix = Views.byId[c.id].make(I.pix, I.w, I.h), pic = el("canvas", { width: w, height: h, title: c.name });
+  pic.getContext("2d").putImageData(new ImageData(k < 1 ? Views.small(pix, I.w, I.h, w, h) : pix, w, h), 0, 0);
+  const e = card({ title: c.title, note: c.note, rows: c.rows, look: true, more: [small("Open in Views", () => { V.id = c.id; pickTool("views"); }), ...(/data/.test(c.note) ? [small("Open in Low Bits", () => { const [, ch, bit] = c.id; for (const x of "rgba") B.on[x] = x === "rgba"[ch] ? [+bit] : []; pickTool("bits"); })] : [])] });
+  e.insertBefore(pic, e.lastChild); return e;
+}
+// textIn reads printed letters. What it isn't sure of is mostly not text at all.
+async function textIn(pix, w, h, least = 62, both) {
+  const k = Math.max(1, Math.min(4, Math.round(1600 / Math.max(w, h)))), a = el("canvas", { width: w, height: h }), b = el("canvas", { width: w * k + 40, height: h * k + 40 }), g = b.getContext("2d");
+  a.getContext("2d").putImageData(new ImageData(pix, w, h), 0, 0); g.fillStyle = `rgb(${pix[0]},${pix[1]},${pix[2]})`; if (pix[3] < 128) g.fillStyle = "#fff"; g.fillRect(0, 0, b.width, b.height); g.imageSmoothingQuality = "high"; g.drawImage(a, 20, 20, w * k, h * k);
+  const png = new Uint8Array(await (await new Promise(yes => b.toBlob(yes))).arrayBuffer());
+  await Chef.load();
+  const r = await Reader.bake(png, [chefStep("Optical Character Recognition", [true])], {}).catch(() => null), m = /^Confidence: ([\d.]+)%\s*([^]*)/.exec(typeof r?.result === "string" ? r.result : r?.result ? new TextDecoder().decode(r.result) : "");
+  if (!m || +m[1] < least) return both ? { text: "", sure: 0 } : "";
+  const text = m[2].split("\n").map(l => l.trim()).filter(l => (l.match(/[A-Za-z0-9]/g) || []).length > l.length * .5).join("\n");
+  const good = (text.match(/[A-Za-z0-9]/g) || []).length > (both ? 2 : 3) ? text : "";
+  return both ? { text: good, sure: +m[1] } : good;
+}
 const codeName = f => ({ QRCode: "QR Code", MicroQRCode: "Micro QR Code", DataMatrix: "Data Matrix", EAN13: "EAN-13 Barcode", EAN8: "EAN-8 Barcode", PDF417: "PDF417", RMQRCode: "Rectangular QR Code" }[f] || f.replace(/([a-z])([A-Z0-9])/g, "$1 $2") + (/Code \d|Codabar|UPC|ITF/.test(f.replace(/([a-z])([A-Z0-9])/g, "$1 $2")) ? " Barcode" : ""));
 function pickTool(name) { $("i-tools").querySelector(`[value=${name}]`).checked = true; useTool(name); }
 
-// Bit planes: one bit of one colour at a time.
-panels.planes = () => {
-  const views = [["", "Whole picture"], ...["Red", "Green", "Blue", "Transparency"].flatMap((n, c) => [[`c${c}`, `${n}, all bits`], ...[7, 6, 5, 4, 3, 2, 1, 0].map(b => [`b${c}${b}`, `${n}, bit ${b}`])]),
-    ["low", "Lowest bits of all colours"], ["invert", "Inverted"], ["random", "Random colours"], ["edges", "Small differences"], ["opaque", "Without transparency"]];
-  const show = v => {
-    const p = I.pix, o = new Uint8ClampedArray(p.length), n = p.length;
-    if (!v) { shownPix = null; paint(); return; }
-    const c = +v[1], b = +v[2];
-    if (v === "random") { const map = new Map(); for (let i = 0; i < n; i += 4) { const k = p[i] << 16 | p[i + 1] << 8 | p[i + 2]; let q = map.get(k); if (q === undefined) map.set(k, q = Math.random() * 0xffffff | 0); o[i] = q >> 16; o[i + 1] = q >> 8; o[i + 2] = q; o[i + 3] = 255; } }
-    else if (v === "edges") for (let i = 0; i < n; i += 4) { for (let k = 0; k < 3; k++) { const l = i % (4 * I.w) ? p[i + k - 4] : p[i + k], u = i >= 4 * I.w ? p[i + k - 4 * I.w] : p[i + k]; o[i + k] = Math.min(255, (Math.abs(p[i + k] - l) + Math.abs(p[i + k] - u)) * 24); } o[i + 3] = 255; }
-    else for (let i = 0; i < n; i += 4) {
-      o[i + 3] = 255;
-      if (v[0] === "c") o[i] = o[i + 1] = o[i + 2] = p[i + c];
-      else if (v[0] === "b") o[i] = o[i + 1] = o[i + 2] = (p[i + c] >> b & 1) * 255;
-      else for (let k = 0; k < 3; k++) o[i + k] = v === "low" ? (p[i + k] & 1) * 255 : v === "invert" ? 255 - p[i + k] : p[i + k];
+// Views: every other way to look at the picture, side by side.
+const V = { id: "" };
+panels.views = () => {
+  const job = I.job, W = 108, k = Math.min(1, W / Math.max(I.w, I.h)), w = Math.max(1, Math.round(I.w * k)), h = Math.max(1, Math.round(I.h * k)), at = new Map(), out = el("div", { className: "cards" }), opaque = !I.info?.alpha && !I.pix.some((v, i) => (i & 3) === 3 && v < 255), grey = I.pix.every((v, i) => (i & 3) === 3 || (i & 3) === 0 || v === I.pix[i - 1]);
+  const list = [{ id: "", group: "", name: "The picture itself" }, ...Views.all.filter(v => !(opaque && (/^(c3|b3)/.test(v.id) || v.id === "opaque")) && !(grey && (/^(Green|Blue|Colour|All Colours at Once|Where Two Differ)$/.test(v.group) && v.id !== "z0")))].map(v => grey && v.group === "Red" ? { ...v, group: "Grey" } : v);
+  const show = id => {
+    if (!list.some(v => v.id === id)) id = ""; V.id = id; const v = list.find(v => v.id === id); out.replaceChildren();
+    shownPix = id ? Views.byId[id].make(I.pix, I.w, I.h) : null; paint();
+    for (const [k, b] of at) b.setAttribute("aria-pressed", k === id); name.textContent = v.group ? `${v.group}: ${v.name}` : v.name; at.get(id)?.scrollIntoView({ block: "nearest" });
+  };
+  const go = d => { const i = list.findIndex(v => v.id === V.id); show(list[(i + d + list.length) % list.length].id); }, seen = () => shownPix || I.pix;
+  const name = el("p", { className: "view-name" }), b = (textContent, onclick, title = "") => el("button", { type: "button", className: "button small", textContent, title, onclick });
+  const grid = el("div", { className: "gallery" });
+  let group = "";
+  for (const v of list) {
+    if (v.group !== group) grid.append(el("h3", { textContent: group = v.group }));
+    const c = el("canvas", { width: w, height: h }), t = el("button", { type: "button", "aria-pressed": false, onclick: () => show(v.id) }, c, el("span", { textContent: v.name })); t.pic = c; at.set(v.id, t); grid.append(t);
+  }
+  grid.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 }[e.key]; if (d) { e.preventDefault(); go(d); at.get(V.id).focus({ preventScroll: true }); } };
+  panel.replaceChildren(el("h2", { textContent: "Views" }), name, el("div", { className: "join next" }, b("Previous", () => go(-1)), b("Next", () => go(1)), b("Keep", () => { if (shownPix) { remember(); const p = shownPix; shownPix = null; V.id = ""; setPix(p, I.w, I.h); panels.views(); } }, "Go on with this view as the picture"), b("Save", async () => saveFile(new Uint8Array(await (await send("picture/save", seen(), { w: I.w, h: I.h })).arrayBuffer()), I.name.replace(/\.\w+$/, "") + "-" + (V.id || "picture") + ".png"))),
+    el("div", { className: "join next" }, b("Look for Codes", async () => { out.replaceChildren(el("p", { className: "hint", textContent: "Looking…" })); const id = V.id, r = await readCodes(seen(), I.w, I.h); if (V.id === id && I.tool === "views") out.replaceChildren(...r.length ? r.map(codeCard) : [el("p", { className: "hint", textContent: "No codes in this view." })]); }), b("Read Text", async () => { out.replaceChildren(el("p", { className: "hint", textContent: "Reading…" })); const id = V.id, t = await textIn(seen(), I.w, I.h, 30); if (V.id === id && I.tool === "views") out.replaceChildren(t ? card({ title: "Text", text: t }) : el("p", { className: "hint", textContent: "No text in this view." })); })), out, grid);
+  show(V.id);
+  (async () => { // the small ones are made a few at a time
+    let t = performance.now();
+    for (const v of list) {
+      if (job !== I.job || !grid.isConnected) return;
+      const p = v.id ? Views.byId[v.id].make(I.pix, I.w, I.h) : I.pix; at.get(v.id).pic.getContext("2d").putImageData(new ImageData(Views.small(p, I.w, I.h, w, h), w, h), 0, 0);
+      if (performance.now() - t > 40) { await new Promise(r => setTimeout(r)); t = performance.now(); }
     }
+  })();
+};
+
+// Two pictures: what is left when one is taken from another.
+const T = { how: "xor", x: 0, y: 0, pix: null };
+const HOWS = [["xor", "Where they differ (XOR)", (a, b) => a ^ b], ["minus", "The difference", (a, b) => Math.abs(a - b)], ["more", "The difference, much stronger", (a, b) => Math.min(255, Math.abs(a - b) * 32)], ["add", "Added", (a, b) => (a + b) & 255], ["take", "First minus second", (a, b) => (a - b) & 255], ["take2", "Second minus first", (a, b) => (b - a) & 255], ["mean", "Half of each", (a, b) => (a + b) >> 1], ["dark", "The darker of the two", Math.min], ["light", "The lighter of the two", Math.max], ["and", "AND", (a, b) => a & b], ["or", "OR", (a, b) => a | b], ["times", "Multiplied", (a, b) => a * b / 255]];
+panels.two = () => {
+  const out = el("div", { className: "cards" }), pick = el("button", { type: "button", className: "button main wide", textContent: T.pix ? "Open Another" : "Open the Second Picture", onclick: () => pickFile("image/*", async f => {
+    const bytes = new Uint8Array(await f.arrayBuffer()), got = await sendForData("picture/open", bytes).catch(() => throughBrowser(f, bytes)).catch(() => null); if (!got) { say("That isn't a picture"); return; }
+    Object.assign(T, { pix: got[1], w: got[0].w, h: got[0].h, name: f.name, x: 0, y: 0 }); panels.two(); }) });
+  const draw = () => {
+    if (!T.pix) return;
+    const f = HOWS.find(h => h[0] === T.how)[2], o = new Uint8ClampedArray(I.pix.length); out.replaceChildren();
+    for (let y = 0; y < I.h; y++) for (let x = 0; x < I.w; x++) { const i = 4 * (y * I.w + x), X = x - T.x, Y = y - T.y, j = X >= 0 && Y >= 0 && X < T.w && Y < T.h ? 4 * (Y * T.w + X) : -1; for (let k = 0; k < 3; k++) o[i + k] = f(I.pix[i + k], j < 0 ? 0 : T.pix[j + k]); o[i + 3] = 255; }
     shownPix = o; paint();
   };
-  const sel = pickOne(views, "", show), go = d => { sel.selectedIndex = (sel.selectedIndex + d + views.length) % views.length; show(sel.value); };
-  panel.replaceChildren(el("h2", { textContent: "Bit Planes" }), el("p", { className: "note", textContent: "Pictures hidden in single bits show up here." }), field("View", sel),
-    el("div", { className: "join" }, el("button", { type: "button", className: "button", textContent: "Previous", onclick: () => go(-1) }), el("button", { type: "button", className: "button main", textContent: "Next", onclick: () => go(1) }), el("button", { type: "button", className: "button", textContent: "Keep", title: "Go on with this view as the picture", onclick: () => { if (shownPix) { remember(); const p = shownPix; shownPix = null; setPix(p, I.w, I.h); sel.value = ""; } } })));
-  sel.focus();
+  const move = k => field(k === "x" ? "Move Across" : "Move Down", el("input", { type: "number", value: T[k], oninput: e => { T[k] = Math.round(+e.target.value || 0); draw(); } }));
+  panel.replaceChildren(el("h2", { textContent: "Two Pictures" }), el("p", { className: "note", textContent: T.pix ? `${T.name}, ${T.w} by ${T.h}` + (T.w === I.w && T.h === I.h ? "" : `. The first is ${I.w} by ${I.h}.`) : "Lay a second picture over this one. Two that look the same, or two of noise, can hide a third." }), pick,
+    ...(T.pix ? [field("Show", pickOne(HOWS, T.how, v => { T.how = v; draw(); })), el("div", { className: "pair" }, move("x"), move("y")), el("div", { className: "join next" }, el("button", { type: "button", className: "button", textContent: "Look for Codes", onclick: async () => { out.replaceChildren(el("p", { className: "hint", textContent: "Looking…" })); const r = await readCodes(shownPix, I.w, I.h); out.replaceChildren(...r.length ? r.map(codeCard) : [el("p", { className: "hint", textContent: "No codes here." })]); } }), el("button", { type: "button", className: "button", textContent: "Keep", onclick: () => { remember(); const p = shownPix; shownPix = null; setPix(p, I.w, I.h); pickTool("views"); } }))] : []), out);
+  draw();
 };
 
 // Low bits: read as data.

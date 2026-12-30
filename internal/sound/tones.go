@@ -56,27 +56,71 @@ func spectrum(x []float32, n int) []float64 {
 	return out
 }
 
+// around adds up what is near one frequency, over a window that moves by hop samples.
+func around(x []float32, rate int, f float64, win, hop int, each func(i int, s complex128)) {
+	size := 1
+	for size < win+hop+2 {
+		size *= 2
+	}
+	ring := make([]complex128, size)
+	step, w := cmplx.Rect(1, -2*math.Pi*f/float64(rate)), complex(1, 0)
+	var sum complex128
+	from, to := 0, 0
+	for i := 0; i <= len(x)/hop; i++ {
+		a, b := max(i*hop-win/2, 0), min(i*hop+win/2, len(x))
+		for ; to < b; to++ {
+			v := complex(float64(x[to]), 0) * w // turned down to zero
+			ring[to&(size-1)] = v
+			sum += v
+			if w *= step; to&1023 == 1023 {
+				w /= complex(cmplx.Abs(w), 0)
+			}
+			if to-from >= size-1 {
+				sum -= ring[from&(size-1)]
+				from++
+			}
+		}
+		for ; from < min(a, b); from++ {
+			sum -= ring[from&(size-1)]
+		}
+		each(i, sum)
+	}
+}
+
 // strength follows how loud one frequency is, once every hop samples.
 func strength(x []float32, rate int, f float64, win, hop int) []float64 {
-	n := len(x)/hop + 1
-	out := make([]float64, n)
-	// Turned down to zero, and added up over the window.
-	sum := make([]complex128, len(x)+1)
-	step := cmplx.Rect(1, -2*math.Pi*f/float64(rate))
-	w := complex(1, 0)
-	for i, v := range x {
-		sum[i+1] = sum[i] + complex(float64(v), 0)*w
-		if w *= step; i&1023 == 1023 {
-			w /= complex(cmplx.Abs(w), 0)
-		}
-	}
-	for i := range out {
-		a, b := max(i*hop-win/2, 0), min(i*hop+win/2, len(x))
-		if b > a {
-			out[i] = cmplx.Abs(sum[b]-sum[a]) / float64(win)
-		}
-	}
+	out := make([]float64, len(x)/hop+1)
+	around(x, rate, f, win, hop, func(i int, s complex128) { out[i] = cmplx.Abs(s) / float64(win) })
 	return out
+}
+
+// thin leaves out samples that aren't needed for what is below a third of the new
+// rate, which is at least the one that is asked for.
+func thin(x []float32, rate, least int) ([]float32, int) {
+	k := rate / least
+	if k < 2 {
+		return x, rate
+	}
+	taps := 24*k | 1
+	f := make([]float32, taps)
+	for i := range f {
+		t, w := float64(i-taps/2), .42-.5*math.Cos(2*math.Pi*float64(i)/float64(taps-1))+.08*math.Cos(4*math.Pi*float64(i)/float64(taps-1))
+		f[i] = float32(.86 / float64(k) * w)
+		if t != 0 {
+			f[i] = float32(math.Sin(math.Pi*t*.86/float64(k)) / (math.Pi * t) * w)
+		}
+	}
+	out := make([]float32, len(x)/k)
+	for i := range out {
+		c := i*k - taps/2
+		var s float32
+		skip := max(0, -c)
+		for j, g := range f[skip:min(taps, len(x)-c)] {
+			s += x[c+skip+j] * g
+		}
+		out[i] = s
+	}
+	return out, rate / k
 }
 
 // Signal is something that was read from a sound.
@@ -88,31 +132,52 @@ type Signal struct {
 	Picture []byte      `json:"picture,omitempty"`
 	Data    []byte      `json:"data,omitempty"`
 	Score   float64     `json:"score"`
+	Plain   bool        `json:"-"` // worth knowing, but not a message
 }
 
 // ---- telephone keys ----
 
-// DTMF reads the tones of telephone keys.
+// DTMF reads the tones of telephone keys. A tape can run a little fast or slow.
 func DTMF(x []float32, rate int) *Signal {
+	best := dtmf(x, rate, 1)
+	if best != nil {
+		return best
+	}
+	for _, k := range []float64{.975, 1.025, .95, 1.05} {
+		if s := dtmf(x, rate, k); s != nil && len(s.Raw) > 3 && (best == nil || len(s.Raw) > len(best.Raw)) {
+			best = s
+			best.Rows = append(best.Rows, [2]string{"Speed", trim(k*100) + "%"})
+		}
+	}
+	return best
+}
+
+func dtmf(x []float32, rate int, speed float64) *Signal {
 	if rate < 3500 {
 		return nil
 	}
 	low, high := []float64{697, 770, 852, 941}, []float64{1209, 1336, 1477, 1633}
 	hop, win := max(rate/125, 1), rate*30/1000
 	var rows, cols [4][]float64
+	var near [2][4][2][]float64 // a little lower and higher, where a real key is weaker
 	for i := range 4 {
-		rows[i], cols[i] = strength(x, rate, low[i], win, hop), strength(x, rate, high[i], win, hop)
+		for k, by := range []float64{.957, 1.043} {
+			near[0][i][k], near[1][i][k] = strength(x, rate, low[i]*speed*by, win, hop), strength(x, rate, high[i]*speed*by, win, hop)
+		}
+		rows[i], cols[i] = strength(x, rate, low[i]*speed, win, hop), strength(x, rate, high[i]*speed, win, hop)
+	}
+	// Pitches in between, where a telephone never has anything.
+	var beside [][]float64
+	for _, f := range []float64{630, 733, 811, 1010, 1100, 1272, 1406, 1555, 1720} {
+		beside = append(beside, strength(x, rate, f*speed, win, hop))
 	}
 	power := make([]float64, len(x)+1)
 	for i, v := range x {
 		power[i+1] = power[i] + float64(v)*float64(v)
 	}
-	var out []byte
-	var starts []int
-	last, run, gap := byte(0), 0, 99
-	loud := 0.0
 	n := len(rows[0])
-	keys := make([]byte, n)
+	keys, strict := make([]byte, n), make([]bool, n)
+	loud := 0.0
 	for t := range n {
 		best := func(s [4][]float64) (k int, v, next float64) {
 			for i := range s {
@@ -128,47 +193,93 @@ func DTMF(x []float32, rate int) *Signal {
 		c, b, b2 := best(cols)
 		i, j := max(t*hop-win/2, 0), min(t*hop+win/2, len(x))
 		all := (power[j] - power[i]) / float64(max(j-i, 1))
-		// Two tones and nothing else: each is a sine with an amplitude of 2a.
-		if a > 2.2*a2 && b > 2.2*b2 && a < 8*b && b < 8*a && 2*(a*a+b*b) > .55*all && all > 1e-7 {
+		if a < 2.2*a2 || b < 2.2*b2 || a > 8*b || b > 8*a || all < 1e-7 {
+			continue
+		}
+		if max(near[0][r][0][t], near[0][r][1][t]) > a || max(near[1][c][0][t], near[1][c][1][t]) > b {
+			continue
+		}
+		side := 0.0
+		for _, s := range beside {
+			side = max(side, s[t])
+		}
+		// Two tones and nothing else: each is a sine with an amplitude of 2a. In noise
+		// they only have to stand out from what is beside them.
+		strict[t] = 2*(a*a+b*b) > .55*all
+		if strict[t] || side < .5*math.Min(a, b) {
 			keys[t] = "123A456B789C*0#D"[r*4+c]
 			loud = max(loud, a+b)
 		}
 	}
 	for t, k := range keys {
 		if k != 0 && rows[0][t]+rows[1][t]+rows[2][t]+rows[3][t] < loud/30 {
-			k = 0
-		}
-		if k == last {
-			run++
-		} else {
-			run = 1
-		}
-		last = k
-		if k == 0 {
-			gap++
-		} else if run == 3 && (gap >= 2 || len(out) == 0 || out[len(out)-1] != k) {
-			out, starts, gap = append(out, k), append(starts, t), 0
-		} else if run > 3 {
-			gap = 0
+			keys[t] = 0
 		}
 	}
-	if len(out) < 2 {
+	// A key that is heard for a moment on its own is chance.
+	type press struct {
+		k          byte
+		from, long int
+		clean      bool
+	}
+	var list []press
+	for t := 0; t < n; {
+		k := keys[t]
+		if k == 0 {
+			t++
+			continue
+		}
+		p := press{k: k, from: t}
+		last, clean := t, 0
+		for ; t < n && (keys[t] == k || keys[t] == 0 && t-last < 2); t++ {
+			if keys[t] == k {
+				last = t
+				clean += b2i(strict[t])
+			}
+		}
+		p.long = last - p.from + 1
+		p.clean = clean*2 > p.long
+		if p.long >= 3 {
+			list = append(list, p)
+		}
+	}
+	if len(list) < 2 {
 		return nil
 	}
-	// Pauses are part of it, when a letter is typed by pressing a key again.
-	var s strings.Builder
-	var steps []float64
-	for i := 1; i < len(starts); i++ {
-		steps = append(steps, float64(starts[i]-starts[i-1]))
+	var longs, steps []float64
+	clean := 0
+	for i, p := range list {
+		longs = append(longs, float64(p.long))
+		clean += b2i(p.clean)
+		if i > 0 {
+			steps = append(steps, float64(p.from-list[i-1].from))
+		}
 	}
-	usual := quantile(steps, .3)
-	for i, k := range out {
-		if i > 0 && steps[i-1] > 1.7*usual {
+	usual := quantile(longs, .5)
+	if !slices.ContainsFunc(list, func(p press) bool { return p.k != list[0].k }) && quantile(longs, .85) > 1.6*quantile(longs, .2) {
+		return nil // one key held for different times is two beeps that happen to fit
+	}
+	list = slices.DeleteFunc(list, func(p press) bool { return float64(p.long) < usual*.45 })
+	if clean*3 < len(list)*2 { // in noise the keys have to be alike and close together
+		if len(list) < 4 || quantile(longs, .85) > 1.7*quantile(longs, .3) || quantile(steps, .8) > 2.5*quantile(steps, .3) || usual < 5 {
+			return nil
+		}
+	}
+	// Pauses are part of it, when a letter is typed by pressing a key again.
+	steps = steps[:0]
+	for i := 1; i < len(list); i++ {
+		steps = append(steps, float64(list[i].from-list[i-1].from))
+	}
+	step := quantile(steps, .3)
+	var s, raw strings.Builder
+	for i, p := range list {
+		if i > 0 && steps[i-1] > 1.7*step {
 			s.WriteByte(' ')
 		}
-		s.WriteByte(k)
+		s.WriteByte(p.k)
+		raw.WriteByte(p.k)
 	}
-	return &Signal{Kind: "Telephone keys (DTMF)", Text: s.String(), Score: 1 + float64(len(out))}
+	return &Signal{Kind: "Telephone keys (DTMF)", Text: s.String(), Raw: raw.String(), Score: 1 + float64(len(list))}
 }
 
 func quantile(v []float64, q float64) float64 {
@@ -228,43 +339,6 @@ func peaks(x []float32, rate, most int) (out []float64) {
 	return
 }
 
-// Morse finds beeps, at any height, also above what people hear.
-func Morse(x []float32, rate int) *Signal {
-	var best *Signal
-	try := func(f float64) {
-		for _, ms := range []int{12, 30} {
-			hop := max(rate*3/1000, 1)
-			var env []float64
-			name := "loudness"
-			if f > 0 {
-				env = strength(x, rate, f, rate*ms/1000, hop)
-				name = trim(f) + " Hz"
-			} else { // the loudness of everything, for clicks or knocks
-				sum := make([]float64, len(x)+1)
-				for i, v := range x {
-					sum[i+1] = sum[i] + float64(v)*float64(v)
-				}
-				w := rate * ms / 1000
-				for i := 0; i < len(x); i += hop {
-					a, b := max(i-w/2, 0), min(i+w/2, len(x))
-					env = append(env, math.Sqrt((sum[b]-sum[a])/float64(b-a)))
-				}
-			}
-			if s := keyed(env, float64(hop)/float64(rate)); s != nil && (best == nil || s.Score > best.Score+.02) {
-				s.Rows = append([][2]string{{"Heard At", name}}, s.Rows...)
-				best = s
-			}
-		}
-	}
-	for _, f := range peaks(x, rate, 6) {
-		try(f)
-	}
-	if best == nil || best.Score < .9 {
-		try(0)
-	}
-	return best
-}
-
 func trim(f float64) string {
 	s := math.Round(f)
 	b := []byte{}
@@ -272,119 +346,4 @@ func trim(f float64) string {
 		b = append([]byte{byte('0' + n%10)}, b...)
 	}
 	return string(b)
-}
-
-// keyed turns a loudness that goes on and off into Morse code.
-func keyed(env []float64, step float64) *Signal {
-	hi, lo := quantile(env, .97), quantile(env, .05)
-	if hi < 4*lo+1e-5 {
-		return nil
-	}
-	cut := math.Max(hi*.4, lo*2)
-	type run struct {
-		on bool
-		n  int
-	}
-	var runs []run
-	on := false
-	for _, v := range env {
-		if v > cut*1.12 {
-			on = true
-		} else if v < cut*.88 {
-			on = false
-		}
-		if k := len(runs); k > 0 && runs[k-1].on == on {
-			runs[k-1].n++
-		} else {
-			runs = append(runs, run{on, 1})
-		}
-	}
-	// Very short ones are noise.
-	for i := 1; i+1 < len(runs); i++ {
-		if float64(runs[i].n)*step < .012 {
-			runs[i-1].n += runs[i].n + runs[i+1].n
-			runs = slices.Delete(runs, i, i+2)
-			i = max(0, i-2)
-		}
-	}
-	if len(runs) > 0 && !runs[0].on {
-		runs = runs[1:]
-	}
-	if len(runs) > 0 && !runs[len(runs)-1].on {
-		runs = runs[:len(runs)-1]
-	}
-	if len(runs) < 5 {
-		return nil
-	}
-	var ons, offs []float64
-	for _, r := range runs {
-		if r.on {
-			ons = append(ons, float64(r.n))
-		} else {
-			offs = append(offs, float64(r.n))
-		}
-	}
-	// The unit is the length that explains everything as 1, 3 or 7 of it.
-	unit, off := 0.0, math.Inf(1)
-	small := quantile(ons, .1)
-	for u := small * .28; u <= small*1.3; u *= 1.03 {
-		d := 0.0
-		for _, v := range ons {
-			d += math.Min(math.Abs(math.Log(v/u)), math.Abs(math.Log(v/(3*u))))
-		}
-		d /= float64(len(ons))
-		e := 0.0
-		for _, v := range offs {
-			e += math.Min(math.Min(math.Abs(math.Log(v/u)), math.Abs(math.Log(v/(3*u)))), math.Abs(math.Log(math.Min(v, 7*u)/(7*u))))
-		}
-		if e = d + .6*e/float64(len(offs)); e < off {
-			unit, off = u, e
-		}
-	}
-	if off > .45 {
-		return nil
-	}
-	var raw, text strings.Builder
-	cur := ""
-	good, bad := 0, 0
-	flush := func() {
-		if cur == "" {
-			return
-		}
-		if c, ok := morse[cur]; ok {
-			text.WriteByte(c)
-			good++
-		} else {
-			text.WriteByte('?')
-			bad++
-		}
-		cur = ""
-	}
-	for _, r := range runs {
-		k := float64(r.n) / unit
-		switch {
-		case r.on && k < 1.9:
-			cur += "."
-			raw.WriteByte('.')
-		case r.on:
-			cur += "-"
-			raw.WriteByte('-')
-		case k > 5:
-			flush()
-			raw.WriteString(" / ")
-			text.WriteByte(' ')
-		case k > 1.9:
-			flush()
-			raw.WriteByte(' ')
-		}
-	}
-	flush()
-	if good < 2 || bad*4 > good || strings.Trim(raw.String(), ". /") == "" && good < 3 {
-		return nil
-	}
-	if t := strings.ReplaceAll(text.String(), " ", ""); strings.Trim(t, "ET") == "" { // the letters that anything can turn into
-		return nil
-	}
-	score := (1 - off) * float64(good) / float64(good+bad) * math.Min(1, float64(good)/6+.4)
-	return &Signal{Kind: "Morse code", Text: text.String(), Raw: raw.String(), Score: score, Rows: [][2]string{{"Speed", trim(1.2/(unit*step)) + " words a minute"}}}
 }

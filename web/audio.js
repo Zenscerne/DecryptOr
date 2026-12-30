@@ -1,6 +1,6 @@
 "use strict";
 // ---- recordings ----
-const S = { bytes: null, name: "", data: [], rate: 0, n: 0, info: null, song: null, job: 0, tool: "found", view: [0, 1], channel: "all", low: 0, high: 0, gain: 0, detail: 2048, log: false, speed: 1, back: false };
+const S = { bytes: null, name: "", data: [], rate: 0, n: 0, info: null, song: null, job: 0, tool: "found", view: [0, 1], channel: "all", low: 0, high: 0, gain: 0, detail: 2048, log: false, range: 85, even: false, look: "heat", speed: 1, back: false };
 const STOOLS = [["found", "Found"], ["view", "Spectrogram"], ["sides", "Left and Right"], ["bits", "Low Bits"], ["notes", "Notes"]];
 $("s-tools").append(...STOOLS.map(([k, name]) => el("label", {}, el("input", { type: "radio", name: "s-tool", value: k, checked: k === "found", onchange: () => useSound(k) }), el("span", { textContent: name }))));
 const spanel = $("s-panel"), scanvas = $("s-canvas"), player = new Audio();
@@ -35,9 +35,9 @@ async function openSound(f, bytes) {
   }
   $("s-tools").querySelector(`[value=${S.song ? "notes" : "found"}]`).checked = true; useSound(S.song ? "notes" : "found");
 }
-accepts.sound = openSound;
+accepts.audio = openSound;
 $("s-open").onclick = () => pickFile("", takeFile);
-shown.sound = () => { if (S.n) paintSound(); };
+shown.audio = () => { if (S.n) paintSound(); };
 const time = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
 // The rate a compressed file was made with. The browser would change it otherwise,
@@ -61,15 +61,6 @@ function mix(which = S.channel) {
 }
 
 // ---- the spectrogram ----
-function fftInto(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
-  for (let l = 2; l <= n; l <<= 1) {
-    const h = l >> 1, step = n / l;
-    for (let i = 0; i < n; i += l) for (let k = 0; k < h; k++) { const c = COS[k * step * (4096 * 4 / n)], s = SIN[k * step * (4096 * 4 / n)], a = re[i + k + h] * c + im[i + k + h] * s, b = im[i + k + h] * c - re[i + k + h] * s; re[i + k + h] = re[i + k] - a; im[i + k + h] = im[i + k] - b; re[i + k] += a; im[i + k] += b; }
-  }
-}
-const COS = Float32Array.from({ length: 8192 }, (_, i) => Math.cos(2 * Math.PI * i / 16384)), SIN = Float32Array.from({ length: 8192 }, (_, i) => Math.sin(2 * Math.PI * i / 16384));
 const HEAT = Array.from({ length: 256 }, (_, i) => { const t = i / 255, at = [[0, 6, 6, 9], [.25, 24, 34, 74], [.5, 40, 104, 170], [.72, 90, 190, 230], [.88, 255, 226, 140], [1, 255, 255, 255]], k = at.findIndex(p => p[0] >= t) || 1, [a, b] = [at[k - 1], at[k]], f = (t - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(c => a[c] + (b[c] - a[c]) * f); });
 let painting = 0;
 const toY = (f, h) => S.log ? h * (1 - Math.log(Math.max(f, 20) / Math.max(S.low, 20)) / Math.log(S.high / Math.max(S.low, 20))) : h * (1 - (f - S.low) / (S.high - S.low));
@@ -78,19 +69,17 @@ async function paintSound() {
   const v = $("s-view"), w = v.clientWidth, h = v.clientHeight, mine = ++painting;
   if (!w || !S.n) return;
   if (S.song) return paintNotes(w, h);
-  const x = mix(), N = S.detail, a = S.view[0] * S.n, long = (S.view[1] - S.view[0]) * S.n, W = Math.min(w, 1600), img = new ImageData(W, h), re = new Float32Array(N), im = new Float32Array(N), level = new Float32Array(W * h), win = Float32Array.from({ length: N }, (_, i) => .5 - .5 * Math.cos(2 * Math.PI * i / N));
-  const rows = Array.from({ length: h }, (_, y) => { const f0 = toF(y + 1, h), f1 = toF(y, h); return [Math.min(N / 2 - 1, Math.max(0, f0 / S.rate * N)), Math.min(N / 2 - 1, f1 / S.rate * N)]; });
-  let top = 1e-9, t0 = performance.now();
-  for (let c = 0; c < W; c++) {
-    const at = Math.round(a + (c + .5) / W * long - N / 2);
-    for (let i = 0; i < N; i++) { re[i] = (x[at + i] || 0) * win[i]; im[i] = 0; }
-    fftInto(re, im);
-    for (let i = 0; i < N / 2; i++) re[i] = re[i] * re[i] + im[i] * im[i];
-    for (let y = 0; y < h; y++) { const [p, q] = rows[y]; let m = 0; if (q - p < 1) { const i = Math.floor((p + q) / 2), f = (p + q) / 2 - i; m = re[i] * (1 - f) + re[Math.min(i + 1, N / 2 - 1)] * f; } else for (let i = Math.ceil(p); i <= q; i++) if (re[i] > m) m = re[i]; level[y * W + c] = m; if (m > top) top = m; }
-    if (c % 64 === 63 && performance.now() - t0 > 30) { await new Promise(r => setTimeout(r)); t0 = performance.now(); if (mine !== painting) return; }
+  const x = mix(), N = S.detail, a = S.view[0] * S.n, long = (S.view[1] - S.view[0]) * S.n, W = Math.min(Math.round(w * Math.min(2, devicePixelRatio || 1)), 2000), img = new ImageData(W, h), level = new Float32Array(W * h);
+  let t0 = performance.now();
+  for (let c = 0; c < W; c += 48) {
+    const n = Math.min(48, W - c), part = Spectro.levels(x, S.rate, { from: a + c / W * long, to: a + (c + n) / W * long, low: S.low, high: S.high, W: n, H: h, N, toF: y => toF(y, h) });
+    for (let y = 0; y < h; y++) level.set(part.subarray(y * n, (y + 1) * n), y * W + c);
+    if (performance.now() - t0 > 30) { await new Promise(r => setTimeout(r)); t0 = performance.now(); if (mine !== painting) return; }
   }
-  const range = 85;
-  for (let i = 0; i < level.length; i++) { const db = 10 * Math.log10(level[i] / top + 1e-14) + S.gain, k = HEAT[Math.max(0, Math.min(255, Math.round((1 + db / range) * 255)))]; img.data[4 * i] = k[0]; img.data[4 * i + 1] = k[1]; img.data[4 * i + 2] = k[2]; img.data[4 * i + 3] = 255; }
+  if (S.even) for (let y = 0; y < h; y++) { const r = level.subarray(y * W, (y + 1) * W), m = Spectro.middle(r); for (let i = 0; i < W; i++) r[i] -= m; } // every pitch against how loud it usually is
+  const top = S.even ? Spectro.middle(level, .998) : level.reduce((m, v) => Math.max(m, v), -200), range = S.even ? S.range / 2.2 : S.range;
+  for (let i = 0; i < level.length; i++) { const v = Math.max(0, Math.min(255, Math.round((1 + (level[i] - top + S.gain) / range) * 255))), k = S.look === "heat" ? HEAT[v] : S.look === "grey" ? [v, v, v] : [255 - v, 255 - v, 255 - v]; img.data[4 * i] = k[0]; img.data[4 * i + 1] = k[1]; img.data[4 * i + 2] = k[2]; img.data[4 * i + 3] = 255; }
+  S.seen = { pix: img.data.slice(), w: W, h };
   scanvas.width = W; scanvas.height = h; Object.assign(scanvas.style, { width: w + "px", height: h + "px", left: 0, top: 0 });
   const g = scanvas.getContext("2d"); g.putImageData(img, 0, 0);
   g.font = "12px Zekton, Tektur, sans-serif"; g.fillStyle = "#fffc"; g.strokeStyle = "#ffffff20";
@@ -115,7 +104,7 @@ $("s-view").onpointermove = e => {
 };
 $("s-view").onpointerup = e => { if (sdrag && !sdrag.moved) { const r = $("s-view").getBoundingClientRect(), p = S.view[0] + (S.view[1] - S.view[0]) * (e.clientX - r.left) / r.width; seek(p); } sdrag = null; };
 $("s-view").onpointerleave = () => { if (S.n) $("s-at").textContent = time(S.n / S.rate); };
-addEventListener("resize", () => { if (currentPage === "sound") later(); });
+addEventListener("resize", () => { if (currentPage === "audio") later(); });
 
 // ---- playing ----
 function wav(x, rate) {
@@ -155,22 +144,47 @@ spanels.found = async () => {
   const job = S.job, list = S.found = [], wait = el("p", { className: "hint", textContent: "Listening…" });
   let left = 1;
   const show = () => { if (job === S.job && S.tool === "found") spanel.replaceChildren(...list, ...(left ? [wait] : list.length ? [] : [el("p", { className: "hint", textContent: "Nothing found." })])); };
-  const add = (found, first) => { if (job !== S.job) return; const cards = found.sort((a, b) => !!b.look - !!a.look).map(f => card({ ...f, more: f.title === "Something too high to hear" ? [small("Hear It Lower", lower)] : f.title === "Left and right differ" ? [small("Show the Difference", () => { S.channel = "minus"; stopSound(); paintSound(); pickSound("sides"); })] : [] })); first ? list.unshift(...cards) : list.push(...cards); show(); };
+  const add = (found, first) => { if (job !== S.job) return; const cards = found.sort((a, b) => !!b.look - !!a.look).map(f => f instanceof Element ? Object.assign(f, { rank: 1 }) : Object.assign(card({ ...f, more: f.title === "Something too high to hear" ? [small("Hear It Lower", lower)] : f.title === "Left and right differ" ? [small("Show the Difference", () => { S.channel = "minus"; stopSound(); paintSound(); pickSound("sides"); })] : [] }), { rank: +!!f.look })); first ? list.unshift(...cards) : list.push(...cards); list.sort((a, b) => b.rank - a.rank); show(); };
   show();
   if (S.song) add([...S.song.words.map(([k, v]) => ({ title: k, text: v, look: k !== "Instrument" && k !== "Track Name" }))]);
-  await Promise.all([send("sound/about", S.bytes).then(r => r.json()).then(f => add(f)), S.n && !S.song && send("sound/report", planar(), { rate: S.rate, channels: S.data.length }).then(r => r.json()).then(f => add(f, true))].map(p => p && p.catch(e => say(e.message))));
+  let picture = false; // a picture that was sent as sound has nothing else drawn in it
+  const drawn = S.n && !S.song && (async () => { // what is drawn in the spectrogram
+    const parts = S.data.length === 2 ? [S.data[0], S.data[1], mix("minus")] : S.data.slice(0, 4), names = S.data.length === 2 ? ["left", "right", "left minus right"] : S.data.map((_, i) => String(i + 1)), seen = new Set();
+    const same = S.data.length === 2 && S.data[0].every((v, i) => v === S.data[1][i]);
+    for (const [i, x] of parts.entries()) {
+      if (i && same || job !== S.job) break;
+      const list = await toWorker({ pix: new Uint8Array(0), sound: x, rate: S.rate }), where = parts.length > 1 && !same ? [["Channel", names[i]]] : [];
+      const place = p => [...where, ["Where", `${time(p.t0)} to ${time(p.t1)}`], ["Pitch", `${(p.low / 1000).toFixed(1)} to ${(p.high / 1000).toFixed(1)} kHz`]];
+      const show = (p, title, text, flip) => {
+        if (job !== S.job || seen.has(text)) return; seen.add(text);
+        const c = el("canvas", { width: p.w, height: p.h }), d = new ImageData(p.w, p.h); for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const v = p.g[y * p.w + (flip ? p.w - 1 - x : x)], k = 4 * (y * p.w + x); d.data[k] = d.data[k + 1] = d.data[k + 2] = v; d.data[k + 3] = 255; } c.getContext("2d").putImageData(d, 0, 0);
+        const e = card({ title, text, look: true, rows: [...place(p), ...(flip ? [["Note", "It is backwards"]] : [])], more: [small("Show It", () => { const long = S.n / S.rate, m = (p.t1 - p.t0) * .06; Object.assign(S, { view: [Math.max(0, (p.t0 - m) / long), Math.min(1, (p.t1 + m) / long)], low: Math.max(0, p.low - 200), high: Math.min(S.rate / 2, p.high + 200), log: false, channel: parts.length > 1 && !same ? ["0", "1", "minus"][i] || String(i) : S.channel }); paintSound(); pickSound("view"); })] });
+        e.insertBefore(c, e.children[1]); add([e], true);
+      };
+      for (const p of list) for (const c of p.codes) show(p, codeName(c.format) + " in the spectrogram", c.text);
+      if (coarse || list.some(p => p.codes.length)) continue;
+      let best = null;
+      const ink = (p, flip, wide) => { const w = Math.round(p.w * wide), o = new Uint8ClampedArray(4 * w * p.h); for (let y = 0; y < p.h; y++) for (let x = 0; x < w; x++) { const f = Math.min(p.w - 1, x / wide), i = Math.floor(f), at = i => p.g[y * p.w + (flip ? p.w - 1 - i : i)], k = 4 * (y * w + x); o[k] = o[k + 1] = o[k + 2] = at(i) + (at(Math.min(p.w - 1, i + 1)) - at(i)) * (f - i); o[k + 3] = 255; } return [o, w, p.h]; };
+      const tryIt = async (p, flip, wide = 1) => { if (job !== S.job || picture || best?.sure > 80) return; const t = await textIn(...ink(p, flip, wide), 55, true); if (t.text && (!best || t.sure > best.sure + 4)) best = { ...t, p, flip }; };
+      const top = list.slice(0, 5); for (const p of top) await tryIt(p, false); for (const p of top.slice(0, 3)) await tryIt(p, true);
+      if (!best) for (const p of top.slice(0, 2)) { await tryIt(p, false, 1.8); if (p.low < 1500 && p.high > 4 * p.low) await tryIt(Spectro.again(x, S.rate, p), false); } // narrow letters, or pitches spaced like music
+      if (best && !picture) show(best.p, "Text in the spectrogram", best.text, best.flip);
+    }
+  })();
+  await Promise.all([send("sound/about", S.bytes).then(r => r.json()).then(f => add(f)), S.n && !S.song && send("sound/report", planar(), { rate: S.rate, channels: S.data.length }).then(r => r.json()).then(f => { picture = f.some(f => f.name === "sstv.png"); add(f, true); }), drawn].map(p => p && p.catch(e => say(e.message))));
   left = 0; show();
 };
 
 spanels.view = () => {
   const set = (k, v) => { S[k] = v; later(); }, half = S.rate / 2;
   const range = (label, k) => slide(label, 0, half, 50, S[k], v => { S[k] = v; if (S.high < S.low + 200) k === "low" ? S.high = Math.min(half, S.low + 200) : S.low = Math.max(0, S.high - 200); later(); }, v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : v + " Hz");
-  const quick = (t, a, b) => el("button", { type: "button", className: "button", textContent: t, onclick: () => { S.low = a; S.high = Math.min(half, b); paintSound(); spanels.view(); } });
+  const found = el("div", { className: "cards" }), quick = (t, a, b) => el("button", { type: "button", className: "button", textContent: t, onclick: () => { S.low = a; S.high = Math.min(half, b); paintSound(); spanels.view(); } });
   spanel.replaceChildren(el("h2", { textContent: "Spectrogram" }), el("div", { className: "tiles" }, quick("Everything", 0, half), quick("Voices", 0, 4000), quick("Low", 0, 1000), half > 16500 ? quick("Too High to Hear", 16000, half) : ""),
-    channelPick(), range("From", "low"), range("To", "high"), slide("Brightness", -30, 50, 1, S.gain, v => set("gain", v)),
-    field("Detail", choices([[512, "Time"], [2048, "Both"], [8192, "Tones"]], S.detail, v => set("detail", v), "Detail")), field("Tones Spaced", choices([[false, "Evenly"], [true, "Like Music"]], S.log, v => set("log", v), "Spacing")),
+    channelPick(), range("From", "low"), range("To", "high"), slide("Brightness", -30, 50, 1, S.gain, v => set("gain", v)), slide("Contrast", 20, 130, 5, 150 - S.range, v => set("range", 150 - v)),
+    field("Detail", choices([[512, "Time"], [2048, "Both"], [8192, "Tones"]], S.detail, v => set("detail", v), "Detail")), field("Colours", choices([["heat", "Heat"], ["grey", "Grey"], ["paper", "Paper"]], S.look, v => set("look", v), "Colours")), tick("Even out, so that faint drawings show", S.even, v => set("even", v)), field("Tones Spaced", choices([[false, "Evenly"], [true, "Like Music"]], S.log, v => set("log", v), "Spacing")),
     field("Play At", pickOne([[4, "4 times the speed"], [2, "Twice the speed"], [1, "Usual speed"], [.5, "Half the speed"], [.25, "A quarter of the speed"], [.125, "An eighth of the speed"]], S.speed, v => { S.speed = +v; stopSound(); })), tick("Play backwards", S.back, v => { S.back = v; stopSound(); }),
     el("div", { className: "card-links" }, small("Save Picture", () => scanvas.toBlob(async b => saveFile(new Uint8Array(await b.arrayBuffer()), "spectrogram.png"))), small("Open in Image", () => scanvas.toBlob(async b => takeFileTo("image", new Uint8Array(await b.arrayBuffer()), "spectrogram.png", "image/png"))), small("Save Sound", () => saveFile(heard(), S.name.replace(/\.\w+$/, "") + "-changed.wav"))),
+    el("div", { className: "join next" }, el("button", { type: "button", className: "button small", textContent: "Look for Codes", onclick: async () => { found.replaceChildren(el("p", { className: "hint", textContent: "Looking…" })); const r = await readCodes(S.seen.pix, S.seen.w, S.seen.h); found.replaceChildren(...r.length ? r.map(codeCard) : [el("p", { className: "hint", textContent: "No codes here." })]); } }), el("button", { type: "button", className: "button small", textContent: "Read Text", onclick: async () => { found.replaceChildren(el("p", { className: "hint", textContent: "Reading…" })); const t = await textIn(S.seen.pix, S.seen.w, S.seen.h, 30); found.replaceChildren(t ? card({ title: "Text", text: t }) : el("p", { className: "hint", textContent: "No text here." })); } })), found,
     el("p", { className: "note", textContent: "Scroll over the picture to zoom in, and drag to move." }));
 };
 const channelPick = () => S.data.length < 2 ? "" : field("Channel", pickOne([["all", "Both together"], ...S.data.map((_, i) => [String(i), ["Left", "Right"][i] || "Channel " + (i + 1)]), ["minus", "Left minus right"]], S.channel, v => { S.channel = v; stopSound(); paintSound(); }));
