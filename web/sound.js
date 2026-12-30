@@ -93,7 +93,7 @@ async function paintSound() {
   for (let i = 0; i < level.length; i++) { const db = 10 * Math.log10(level[i] / top + 1e-14) + S.gain, k = HEAT[Math.max(0, Math.min(255, Math.round((1 + db / range) * 255)))]; img.data[4 * i] = k[0]; img.data[4 * i + 1] = k[1]; img.data[4 * i + 2] = k[2]; img.data[4 * i + 3] = 255; }
   scanvas.width = W; scanvas.height = h; Object.assign(scanvas.style, { width: w + "px", height: h + "px", left: 0, top: 0 });
   const g = scanvas.getContext("2d"); g.putImageData(img, 0, 0);
-  g.font = "12px Tektur, sans-serif"; g.fillStyle = "#fffc"; g.strokeStyle = "#ffffff20";
+  g.font = "12px Zekton, Tektur, sans-serif"; g.fillStyle = "#fffc"; g.strokeStyle = "#ffffff20";
   const step = [100, 200, 500, 1000, 2000, 5000, 10000].find(s => (S.high - S.low) / s < 9) || 20000;
   for (let f = S.log ? 50 : Math.ceil(S.low / step) * step || step; f < S.high; f = S.log ? f * (f.toString()[0] === "2" ? 2.5 : 2) : f + step) { const y = toY(f, h); if (y < 12) break; g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); g.fillText(f >= 1000 ? f / 1000 + " kHz" : f + " Hz", 6, y - 3); }
   if (S.high > 20000 && S.low < 20000) { const y = toY(20000, h); g.strokeStyle = "#ffd27a90"; g.setLineDash([5, 5]); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); g.fillStyle = "#ffd27a"; g.fillText("Too high to hear above this", W - 168, y - 4); }
@@ -216,7 +216,7 @@ function playable(song) { // a plain sound for each note, enough to hear the tun
 function paintNotes(w, h) {
   const g = (scanvas.width = w, scanvas.height = h, scanvas.getContext("2d")), keys = S.song.notes.map(n => n.key), lo = Math.min(...keys) - 2, hi = Math.max(...keys) + 3, u = h / (hi - lo), end = S.n / S.rate, [a, b] = S.view.map(v => v * end);
   Object.assign(scanvas.style, { width: w + "px", height: h + "px", left: 0, top: 0 });
-  g.fillStyle = "#0a0b0e"; g.fillRect(0, 0, w, h); g.font = "12px Tektur, sans-serif";
+  g.fillStyle = "#0a0b0e"; g.fillRect(0, 0, w, h); g.font = "12px Zekton, Tektur, sans-serif";
   for (let k = lo; k < hi; k++) { const y = h - (k - lo + 1) * u; if (NOTES[k % 12]?.length > 1) { g.fillStyle = "#ffffff0a"; g.fillRect(0, y, w, u); } if (k % 12 === 0) { g.fillStyle = "#ffffff30"; g.fillRect(0, y + u, w, 1); g.fillStyle = "#fffa"; g.fillText(noteName(k), 5, y + u - 3); } }
   const tint = ["#83c2ff", "#7fe0a4", "#ffd27a", "#ff8a7a", "#c9a3ff", "#4dd6c8", "#ff5ca8", "#b8e05a"];
   for (const n of S.song.notes) { const x = (n.at - a) / (b - a) * w, l = Math.max(2, n.long / (b - a) * w - 1); if (x + l < 0 || x > w) continue; g.globalAlpha = .4 + n.force / 210; g.fillStyle = tint[(S.song.tracks.length > 1 ? n.track : n.ch) % 8]; g.fillRect(x, h - (n.key - lo + 1) * u + .5, l, Math.max(2, u - 1)); } g.globalAlpha = 1;

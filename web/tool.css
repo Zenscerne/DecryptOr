@@ -1,5 +1,5 @@
-@font-face { font-family: Zekton; font-weight: 400; src: url(../tektur-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: Zekton; font-weight: 600 700; src: url(../tektur-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Zekton; font-weight: 400; src: local("Zekton Regular"), local("Zekton-Regular"), url(https://www.zenscerne.xyz/fonts/Zekton-Regular.woff2) format("woff2"), url(../tektur-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Zekton; font-weight: 600 700; src: local("Zekton Bold"), local("Zekton-Bold"), url(https://www.zenscerne.xyz/fonts/zektonbo.woff2) format("woff2"), url(../tektur-latin-600-normal.woff2) format("woff2"); }
 html { color-scheme: dark; scrollbar-width: thin; scrollbar-color: #4b515d transparent; font-size: 93.75%; background: transparent; }
 body { margin: 0; padding: 20px 28px 40px; color: #f3f5ff; background: transparent; font-family: Zekton, sans-serif; overflow-wrap: anywhere; }
 #tool { display: flex; flex-direction: column; gap: 18px; max-width: 1240px; margin: 0 auto; }

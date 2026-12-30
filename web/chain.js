@@ -199,6 +199,7 @@ function drawOps() {
   const q = $("find").value.trim().toLowerCase(), also = Object.keys(info.aliases).filter(a => q && a.includes(q)).map(a => info.aliases[a]);
   const own = info.groups.map(g => [g.title.replace(/ \(.*/, "").replace("Vigenere", "Vigenère").replace(/ [a-z]{4,}/g, w => " " + w[1].toUpperCase() + w.slice(2)), g.ops.filter(o => o.name.includes(q) || nameOf(o.name).toLowerCase().includes(q) || also.includes(o.name)).map(o => [nameOf(o.name), () => push({ name: o.name, encode: false, key: "" }, !!o.key), ""])]);
   const chef = Chef.groups.map(g => ["CyberChef: " + g.title, g.ops.filter(n => n.toLowerCase().includes(q)).map(n => [n, () => push(chefStep(n)), Chef.ops[n].note])]);
+  if (!q || "spammimic".includes(q) || "spam mimic".includes(q)) own.push(["On Its Own Website", [["Spammimic", () => $("spam").showModal(), "Hides a short message in spam"]]]);
   const found = [...own, ...chef].filter(g => g[1].length);
   $("ops").replaceChildren(...found.flatMap(([title, list]) => [el("h3", { textContent: title }), ...list.map(([name, onclick, title]) => el("button", { type: "button", textContent: name, onclick, title }))]),
     ...(found.length ? [] : [el("p", { className: "hint", textContent: "No cipher by that name." })]));
@@ -215,6 +216,7 @@ $("find").onkeydown = e => { if (e.key !== "Enter") return;
 };
 $("line").oninput = () => { steps = parse($("line").value); hand = steps.length > 0; if (!hand) output = current.result = null; drawSteps(true); drawResult(); };
 $("line").onblur = syncLine;
+$("spam").onclose = () => { const way = $("spam").returnValue; if (!/code$/.test(way)) return; if (!current.text.trim()) { say("Paste a text first"); $("text").focus(); return; } spammimic(way, current.text); };
 $("copy-line").onclick = () => copy($("line").value, "Steps");
 $("clear").onclick = () => { steps = []; edited(); };
 function useOutput() { setInput(isText(output.bytes) ?? output.bytes, "Output"); steps = []; output = null; current.result = null; edited(); }

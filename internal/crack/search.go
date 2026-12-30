@@ -110,6 +110,10 @@ func Solve(text string, opt Options) Report {
 		return Report{Results: solveNamed(text, opt)}
 	}
 
+	if k := cipher.Recognise(text); k != nil && k.Name == "Spammimic" { // it reads like English, so nothing else would stop at it
+		return Report{Known: k}
+	}
+
 	if !opt.Deep && !opt.full && len(opt.Crib) == 0 && len(opt.Keys) == 0 {
 		if r, ok := fastSolve(text, opt.MaxDepth); ok {
 			r.Words = wordsOf(r)

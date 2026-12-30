@@ -36,6 +36,8 @@ It recognises links, email addresses, CTF flags, and files such as images hidden
 It also names things that can't be decoded, such as hashes, PGP messages and JSFuck, and reads
 book numbers (ISBN), also when the 978 at the front or the last digit is missing.
 
+Text from [spammimic.com](https://www.spammimic.com/) is recognised, but how it hides a message is secret and the site only allows requests made by people. **Decode on spammimic.com** opens it there with the text filled in.
+
 Braille and Quadoo can be written as numbers that say which dots or lines a letter has:
 
 | Name | Numbers | U A N |

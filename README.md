@@ -21,6 +21,8 @@ it provides:
 - [link tools](docs/REFERENCE.md#links) that try an id on the sites it could belong to, and take links apart
 - solvers for lights out, nonogram, minesweeper, loopover, slider, sudoku, sokoban and laser mirrors
 
+it recognises [spammimic](https://www.spammimic.com/) text too, and hands it to their site when you press the button.
+
 it doesn't cover quagmire, homophonic ciphers, book ciphers or vic, and it can only find keys for english messages.
 
 ## usage
@@ -55,8 +57,8 @@ the other ciphers and lengths, and a comparison with nutrimatic, can be found [h
 
 ## privacy
 
-what you paste or open stays on your device and isn't saved. only links, profiles and two cyberchef operations (http request and dns over https) go online, and only when you use them.
+what you paste or open stays on your device and isn't saved. only links, spammimic and two cyberchef operations (http request and dns over https) send anything, and only when you use them. the font is loaded from zenscerne.xyz.
 
 ## credits
 
-the code is [mit](LICENSE) and the word list is [cc by-sa 4.0](DATA.md). it includes [cyberchef](https://github.com/gchq/CyberChef), [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), [regexp2](https://github.com/dlclark/regexp2) and react, with their licenses [here](NOTICE.md). inspired by [cryptographer](https://github.com/fosterchild1/Cryptographer) and [nutrimatic](https://github.com/egnor/nutrimatic), and not affiliated with any of them.
+the code is [mit](LICENSE) and the word list is [cc by-sa 4.0](DATA.md). the zekton font is by typodermic and isn't part of this repo. it includes [cyberchef](https://github.com/gchq/CyberChef), [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), [regexp2](https://github.com/dlclark/regexp2) and react, with their licenses [here](NOTICE.md). inspired by [cryptographer](https://github.com/fosterchild1/Cryptographer) and [nutrimatic](https://github.com/egnor/nutrimatic), and not affiliated with any of them.

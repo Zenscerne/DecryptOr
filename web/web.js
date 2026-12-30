@@ -16,8 +16,7 @@ const SOLVERS = [
   ["laser-mirror-solver", "Laser Mirrors", "Where the mirrors go", cells(["aaaaa", "aaaaa", "aaaaa", "aaaaa"], 72, 16, 22, { a: DIM }) + '<path d="M60 69H126V25H182" stroke="#ff9c8c" stroke-width="2.500" fill="none"/><path d="M119 76l14-14M119 32l14-14" stroke="#f3f5ff" stroke-width="3"/><circle cx="182" cy="25" r="4" fill="#ffd479"/>'],
 ];
 for (const [slug, name, what, art] of SOLVERS) {
-  PLACES[slug] = { page: "site-page", tab: "solvers", title: name, tool: true };
-  $("strip").append(goes(el("a", { href: "#" + slug, textContent: name })));
+  PLACES[slug] = { page: "site-page", title: name, tool: true };
   const a = goes(el("a", { href: "#" + slug, className: "solver" }));
   a.innerHTML = `<svg viewBox="0 0 250 122" aria-hidden="true">${art}</svg>`;
   a.append(el("b", { textContent: name }), el("span", { textContent: what })); $("solver-cards").append(a);
@@ -25,9 +24,7 @@ for (const [slug, name, what, art] of SOLVERS) {
 function openTool(slug, query) {
   for (const f of Object.values(toolFrames)) f.hidden = true;
   const src = `tools/${slug}/${query ? "?" + query : ""}`, solver = SOLVERS.find(s => s[0] === slug);
-  $("strip").hidden = !solver;
-  for (const a of $("strip").children) if (a.hash === "#" + slug) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  const f = toolFrames[slug] ||= el("iframe", { title: solver?.[1] || "Profiles", src, allow: "clipboard-write" });
+  const f = toolFrames[slug] ||= el("iframe", { title: solver[1], src, allow: "clipboard-write" });
   if (query && f.isConnected) f.src = src; // a link to another puzzle
   f.hidden = false;
   if (!f.isConnected) $("site-page").append(f);

@@ -42,8 +42,7 @@ const openLink = url => { if (/^https?:\/\/[^/]/i.test(url)) window.open(url, "_
 const PLACES = {
   decode: { page: "decode" }, image: { page: "image-page" }, sound: { page: "sound-page" }, solvers: { page: "solvers-page" }, links: { page: "links-page" },
   regex: { page: "words-page" }, pattern: { page: "words-page", tab: "regex", title: "Nutrimatic" }, anagram: { page: "words-page", tab: "regex", title: "Anagram" },
-  "profile-lookup": { page: "site-page", tool: true },
-}, OLD = { chain: "decode", nutrimatic: "pattern", "link-identifier": "links" }; // addresses that have moved
+}, OLD = { chain: "decode", nutrimatic: "pattern", "link-identifier": "links", "profile-lookup": "links" }; // addresses that have moved
 const links = [...document.querySelectorAll(".rail a[id^=tab-]")], shown = {}, HOME = "decode";
 let currentPage = HOME;
 function page(name) {
@@ -106,6 +105,7 @@ function drawResult() {
       r.known.Link ? press("Look Up the Book", () => openLink(r.known.Link)) : "");
     more.hidden = true; return;
   }
+  if (r.known?.Name === "Spammimic") { box.replaceChildren(verdict, el("div", { className: "join" }, press("Decode on spammimic.com", () => spammimic("decode", current.text)))); more.hidden = true; return; }
   const best = r.answers[0], unsolved = !best || tone(r) === "bad", parts = [verdict], extra = [];
   if (!unsolved) {
     const main = best.words || best.text;
@@ -142,6 +142,13 @@ function drawOutput() {
 }
 // adopt fills in the steps of the answer.
 function adopt() { const r = current.result, best = r?.answers[0]; hand = false; steps = best && tone(r) !== "bad" ? parse(best.chain) : []; drawSteps(); }
+
+// spammimic hands a text to spammimic.com in a new tab. How it hides text is not
+// public, and it only wants people to use it, so this waits for a button.
+function spammimic(way, text) {
+  const f = el("form", { method: "post", action: `https://www.spammimic.com/${way}.cgi`, target: "_blank", hidden: true }, el("input", { name: way === "decode" ? "cyphertext" : "plaintext", value: text.replace(/\s+/g, " ").trim() }));
+  f.setAttribute("rel", "noopener noreferrer"); document.body.append(f); f.submit(); f.remove();
+}
 
 const timing = r => { const ms = r.ms ?? r.seconds * 1000; return ms < 0.1 ? Math.max(1, Math.round(ms * 1000)) + " µs" : ms < 10 ? ms.toFixed(1) + " ms" : ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s"; };
 function guessList(guesses) {

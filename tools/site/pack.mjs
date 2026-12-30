@@ -14,10 +14,9 @@ fs.mkdirSync(out, { recursive: true });
 const without = (text, ...parts) => parts.reduce((t, p) => { const next = t.replace(p, ""); if (next === t) throw Error(`not found: ${p}`); return next; }, text);
 const less = {
   "tool-kit.js": [/^ *"roblox-scanner": .*\n/m, /^ *"roblox-scanner": .*\n/m],
-  "profile-lookup.js": [/^  roblox: [\s\S]*?\n  \}\)\),\n/m, /\{\n  id: "roblox",[\s\S]*?\n\}, (?=\{)/, /(?<=" )Roblox, (?=GitHub)/],
 };
 for (const f of fs.readdirSync(path.join(site, "tools"))) {
-  if (f.endsWith(".js") && !/^(build|quick-decoder|backdrop|roblox)/.test(f)) fs.writeFileSync(path.join(out, f), without(fs.readFileSync(path.join(site, "tools", f), "utf8"), ...less[f] || []).replaceAll('"/tools/', '"'));
+  if (f.endsWith(".js") && !/^(build|quick-decoder|backdrop|roblox|profile)/.test(f)) fs.writeFileSync(path.join(out, f), without(fs.readFileSync(path.join(site, "tools", f), "utf8"), ...less[f] || []).replaceAll('"/tools/', '"'));
 }
 
 // Links has a page of its own here, so only what is known about links is taken.

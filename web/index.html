@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data: blob: https://i.imgur.com; media-src blob:; connect-src 'self' https://www.zenscerne.xyz; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' https://www.zenscerne.xyz; img-src 'self' data: blob: https://i.imgur.com; media-src blob:; connect-src 'self' https://www.zenscerne.xyz; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action https://www.spammimic.com">
 <title>DecryptOr: paste a cipher, get the answer</title>
 <meta name="description" content="Cryptic puzzle solving tool that runs in your browser. Decodes ciphers, finds what is hidden in images and audio, and solves logic puzzles.">
 <meta name="theme-color" content="#08090c">
@@ -12,23 +12,28 @@
 <meta property="og:image" content="https://zenscerne.github.io/DecryptOr/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon.png" sizes="128x128">
 <link rel="apple-touch-icon" href="touch-icon.png">
+<link rel="preload" href="https://www.zenscerne.xyz/fonts/Zekton-Regular.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="https://www.zenscerne.xyz/fonts/zektonbo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#decode"><img src="icon.svg" alt="" width="32" height="32"><span>DecryptOr</span></a>
+  <a class="brand" href="#decode"><img src="icon.svg" alt="" width="34" height="34"><span>DecryptOr</span></a>
   <span id="here"></span>
   <button type="button" id="menu" class="button" aria-expanded="false" aria-controls="rail">Menu</button>
-  <nav id="rail" class="rail" aria-label="Tools">
-    <a id="tab-decode" href="#decode">Decode</a><a id="tab-image" href="#image">Image</a><a id="tab-sound" href="#sound">Sound</a><a id="tab-regex" href="#regex">Regex</a><a id="tab-solvers" href="#solvers">Solvers</a><a id="tab-links" href="#links">Links</a><a id="tab-profile-lookup" href="#profile-lookup">Profiles</a><a id="source" class="source" hidden target="_blank" rel="noopener">GitHub</a>
-  </nav>
 </header>
+<nav id="rail" class="rail" aria-label="Tools">
+  <div class="set"><a id="tab-decode" href="#decode">Decode</a><a id="tab-image" href="#image">Image</a><a id="tab-sound" href="#sound">Sound</a><a id="tab-regex" href="#regex">Regex</a><a id="tab-links" href="#links">Links</a></div>
+  <div class="set solver-set"><a id="tab-solvers" href="#solvers">Solvers</a><a id="tab-lights-out-solver" href="#lights-out-solver">Lights Out</a><a id="tab-nonogram-solver" href="#nonogram-solver">Nonogram</a><a id="tab-minesweeper-solver" href="#minesweeper-solver">Minesweeper</a><a id="tab-loopover-solver" href="#loopover-solver">Loopover</a><a id="tab-slider-puzzle-solver" href="#slider-puzzle-solver">Slider</a><a id="tab-sudoku-solver" href="#sudoku-solver">Sudoku</a><a id="tab-sokoban-solver" href="#sokoban-solver">Sokoban</a><a id="tab-laser-mirror-solver" href="#laser-mirror-solver">Laser Mirrors</a></div>
+  <a id="source" class="source" hidden target="_blank" rel="noopener">GitHub</a>
+</nav>
+<div class="stage">
 
 <main id="decode" class="page decode">
+  <div class="heading"><h1 class="title">Decode</h1></div>
   <div class="work">
   <div id="lamps" class="lamps" aria-hidden="true"></div>
   <form id="composer" class="composer">
-    <h1><label for="text">Paste a ciphertext</label></h1>
+    <label for="text" class="big">Paste a ciphertext</label>
     <textarea id="text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Or drop a picture, a recording or any other file"></textarea>
     <p id="input-file" class="file" hidden></p>
     <div class="inline">
@@ -179,9 +184,8 @@
   <section class="panel tool" aria-label="Result"><div id="s-panel" class="scroll"></div></section>
 </main>
 
-<main id="site-page" class="page site" hidden>
-  <nav id="strip" class="strip-nav" aria-label="Solvers"></nav>
-</main>
+<main id="site-page" class="page site" hidden></main>
+</div>
 
 <p id="status" class="status" role="status"></p>
 
@@ -201,6 +205,11 @@
     <div class="join end"><button class="button" value="cancel" formnovalidate>Cancel</button>
       <button id="start" class="button main" value="go">Brute Force</button></div>
   </form>
+</dialog>
+<dialog id="spam" class="panel sheet" aria-labelledby="spam-title">
+  <form method="dialog"><h2 id="spam-title">Spammimic</h2>
+    <p class="hint">Spammimic hides a short message in text that looks like spam. How it does that is secret, so this opens spammimic.com with your text in a new tab.</p>
+    <div class="join end"><button class="button" value="cancel">Cancel</button><button class="button" value="encode">Encode There</button><button class="button main" value="decode">Decode There</button></div></form>
 </dialog>
 <dialog id="spell" class="panel sheet broad" aria-labelledby="spell-title">
   <form method="dialog"><h2 id="spell-title">CyberChef Magic</h2>

@@ -172,7 +172,7 @@ func zip(b []byte) []byte {
 
 const toolPage = `<!doctype html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://www.zenscerne.xyz; worker-src 'self'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' https://www.zenscerne.xyz; connect-src 'self'; worker-src 'self'; base-uri 'self'">
 <base href="../"><title>DecryptOr</title><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="tool.css"></head>
 <body><div id="tool" class="toolpage"></div>
 <script src="../lib/react.js"></script><script src="../lib/react-dom.js"></script><script src="tool-before.js"></script>

@@ -362,3 +362,14 @@ func TestLongKeyBruteForce(t *testing.T) {
 		t.Errorf("got %+v", r[:min(1, len(r))])
 	}
 }
+
+func TestSpammimic(t *testing.T) {
+	spam := `Dear Friend ; Especially for you - this red-hot intelligence . We will comply with all removal requests . This mail is being sent in compliance with Senate bill 1621 ; Title 5 ; Section 303 . This is NOT unsolicited bulk mail ! Why work for somebody else when you can become rich inside 57 weeks . Have you ever noticed most everyone has a cellphone & people love convenience . Well, now is your chance to capitalize on this .`
+	if s := Solve(spam, Options{}).Summary(); s.Known == nil || s.Known.Name != "Spammimic" {
+		t.Errorf("got %+v", s)
+	}
+	letter := "Dear Sam, have you ever noticed how quiet the harbour is in winter? We will help you move the boat on Sunday. Love, Ada"
+	if s := Solve(letter, Options{}).Summary(); s.Known != nil {
+		t.Errorf("a letter was taken for spam: %+v", s)
+	}
+}

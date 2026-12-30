@@ -331,6 +331,38 @@ var hashShapes = []struct {
 	{regexp.MustCompile(`^(?i)[0-9a-f]{128}$`), "a SHA-512 hash"},
 }
 
+// spamLines are sentences that spammimic.com builds its spam from, with whatever
+// words it chose between them.
+var spamLines = func() (out []*regexp.Regexp) {
+	for _, s := range []string{
+		`^dear [a-z -]{3,40} [,;:!.] `, `especially for you - this`, `we will comply with all removal requests`, `this mail is being sent in compliance with senate bill \d+`,
+		`this is not unsolicited bulk mail`, `this is a legitimate business proposal`, `this is not a get rich (quick )?scheme`, `why work for somebody else when you can become rich`,
+		`have you ever noticed`, `your chance to capitalize on this`, `we will help you `, `you can begin at absolutely no cost to you`, `but don't believe us`, `tried us and says`,
+		`we are licensed to operate in all states`, `we assure you that we operate within all applicable laws`, `because the internet operates on "internet time"`, `sign up a friend and`,
+		`if you no longer wish to receive our publications simply reply with a subject`, `your email address has been submitted to us indicating your interest`, `thank-you for your serious consideration of our offer`,
+	} {
+		out = append(out, regexp.MustCompile(s))
+	}
+	return
+}()
+
+func recogniseSpam(s string) *Known {
+	if len(s) < 60 || len(s) > 100_000 || !strings.Contains(s, "ear ") && !strings.Contains(s, "mail") {
+		return nil
+	}
+	low, n := strings.NewReplacer("“", `"`, "”", `"`, "’", "'").Replace(strings.ToLower(strings.Join(strings.Fields(s), " "))), 0
+	for _, re := range spamLines {
+		if re.MatchString(low) {
+			n++
+		}
+	}
+	// Spam that people wrote has some of these too, but not with a space before the full stop.
+	if n >= 3 || n == 2 && strings.Contains(low, " .") {
+		return &Known{Name: "Spammimic", Note: "A message is hidden in this spam. How it is hidden is secret, so only spammimic.com can bring it out"}
+	}
+	return nil
+}
+
 // Recognise names formats that carry no recoverable text, or that need another
 // program.
 func Recognise(s string) *Known {
@@ -343,6 +375,9 @@ func Recognise(s string) *Known {
 			}
 			return &Known{Name: h.name, Note: note}
 		}
+	}
+	if k := recogniseSpam(s); k != nil {
+		return k
 	}
 	if b := recogniseBook(s); b != nil {
 		return b
