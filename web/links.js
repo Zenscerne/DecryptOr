@@ -28,7 +28,8 @@ const PLACES_FOR_IDS = [
   ["Steam", "Profile", /^7656119\d{10}$/, t => `https://steamcommunity.com/profiles/${t}`],
   ["X", "Post", /^\d{15,19}$/, t => `https://x.com/i/status/${t}`, (u, t) => embed("https://publish.twitter.com/oembed?url=", `https://twitter.com/i/status/${t}`)],
 ];
-const linksFor = id => PLACES_FOR_IDS.filter(p => p[2].test(id)).map(([site, kind, , url, ask]) => ({ site, kind, url: url(id), ask: ask === undefined ? url(id) : typeof ask === "function" ? ask(url(id), id) : ask }));
+const placed = ([site, kind, , url, ask], id) => ({ site, kind, url: url(id), ask: ask === undefined ? url(id) : typeof ask === "function" ? ask(url(id), id) : ask });
+const linksFor = id => PLACES_FOR_IDS.filter(p => p[2].test(id)).map(p => placed(p, id));
 
 // ---- testing them ----
 const CHECKER = "https://www.zenscerne.xyz/api/link-check";
@@ -48,7 +49,7 @@ function linkRow({ site, kind, url }) {
   const row = el("li", {}, badge, el("b", { textContent: site }), el("span", { textContent: kind }), el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: url }), title);
   row.set = (state, r) => {
     badge.textContent = STATES[state][0]; badge.className = "state " + STATES[state][1]; row.className = state;
-    title.textContent = /^https:\/\/accounts\.google/.test(r?.finalUrl || "") ? "private, it asks to sign in" : r?.finalUrl && kind === "Short link" ? "goes to " + r.finalUrl : state === "yes" && r?.title ? r.title : "";
+    title.textContent = /^https:\/\/accounts\.google/.test(r?.finalUrl || "") ? "private, it asks to sign in" : r?.finalUrl && kind === "Short link" ? (new URL(r.finalUrl).host === new URL(url).host ? "asks before it goes on" : "goes to " + r.finalUrl) : state === "yes" && r?.title ? r.title : "";
   };
   row.set("wait"); return row;
 }
@@ -81,7 +82,7 @@ async function identify() {
       el("dl", { className: "facts" }, ...[c.id && c.id !== c.raw && ["ID", c.id], ...(c.extras || []).map(e => [e.label, e.value]), ...(c.payloads || []).map(p => [`Hidden in the ${p.where}`, p.text])].filter(Boolean).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
       c.note && el("p", { className: "note", textContent: c.note })));
     // Some pages say yes to everything, so the site is asked the way it is for an ID.
-    const strict = c.id && linksFor(c.id).find(l => c.service.startsWith(l.site) && l.kind.toLowerCase().split(" ").some(w => c.service.toLowerCase().includes(w)));
+    const same = c.id && PLACES_FOR_IDS.find(([site, kind]) => c.service.startsWith(site) && kind.toLowerCase().split(" ").some(w => c.service.toLowerCase().includes(w))), strict = same && placed(same, c.id);
     if (row) tests.push({ rows: [{ url: strict?.ask === "picture" ? strict.url : web, ask: strict ? strict.ask : web, row }] });
   }
   box.replaceChildren(...parts.length ? parts : [el("p", { className: "hint", textContent: "Nothing here looks like a link or an ID. IDs are usually 5 to 44 letters and numbers without spaces." })]);
