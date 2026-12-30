@@ -42,19 +42,15 @@ a { color: var(--sky); }
 .top { position: fixed; z-index: 3; left: 0; top: 0; width: 235px; padding: 22px 16px 0; } #here, #menu { display: none; }
 .brand { display: flex; align-items: center; gap: 12px; font: 700 24px var(--head); color: var(--strong); text-decoration: none; text-shadow: 0 0 16px #a9c8ff80; } .brand img { display: block; filter: drop-shadow(0 0 8px #6db4ff60); }
 .rail svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; } .rail .f { fill: currentColor; stroke: none; }
-.rail a { display: flex; align-items: center; text-decoration: none; color: var(--normal); white-space: nowrap; } .rail a:focus-visible { outline-offset: -3px; }
-.rail a svg { color: var(--quiet); } .rail a:hover, .rail a:hover svg { color: var(--strong); }
-/* Keys with a corner cut off, like the plate of the icon. The colour behind one is its border. */
-.set { display: grid; gap: 6px; }
-.set a { --cut: 11px; position: relative; isolation: isolate; gap: 13px; padding: 10px 14px; font: 700 16px/1.4 var(--head); background: linear-gradient(#444955, #23262d); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
-.set a::before { content: ""; position: absolute; z-index: -1; inset: 1px; background: linear-gradient(#ffffff12 1px, transparent 1px), linear-gradient(#24272e, #121418); clip-path: inherit; } .set a:hover { background: var(--edge-lit); } .set a:hover::before { background: linear-gradient(#ffffff1c 1px, transparent 1px), linear-gradient(#30343d, #181b20); }
-.set a[aria-current] { background: linear-gradient(#a8d6ff, #4e86b8); } .set a[aria-current]::before { background: linear-gradient(90deg, var(--sky) 3px, transparent 3px), radial-gradient(90px 60px at 0 50%, #8cc8ff60, transparent), linear-gradient(#2c4d6b, #15283b); }
-.rail a[aria-current] { color: #e6f3ff; text-shadow: 0 0 14px #8cc8ffa0; } .rail a[aria-current] svg { color: var(--sky); filter: drop-shadow(0 0 5px #8cc8ff90); }
-/* The solvers are in a drawer under their key. */
-.drawer { display: grid; margin: 0 12px; padding: 7px 0; background: #06070980; border: solid var(--edge); border-width: 0 1px 1px; box-shadow: inset 0 9px 12px -8px #000; }
-.drawer a { gap: 12px; padding: 5px 11px; font-size: 15px; box-shadow: inset 2px 0 transparent; } .drawer svg { width: 17px; height: 17px; } .drawer a:hover { background: #ffffff0a; }
-.drawer a[aria-current] { background: linear-gradient(90deg, #2c4d6bd0, #2c4d6b20); box-shadow: inset 2px 0 var(--sky); }
-.rail .source { margin-top: auto; justify-content: space-between; padding: 14px 6px 4px; font-size: 14px; color: var(--quiet); } .rail .source svg { width: 14px; height: 14px; }
+/* Two plates of rows, with a corner cut off like the icon's. The colour behind one is its border. */
+.set { --cut: 14px; position: relative; flex: none; display: grid; padding: 8px 1px; background: linear-gradient(200deg, #54667d, #262a32 40%); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); } .set + .set { margin-top: 14px; }
+.set::before { content: ""; position: absolute; inset: 1px; background: linear-gradient(200deg, #151a22, #090a0d 45%); clip-path: inherit; }
+.rail a { position: relative; display: flex; align-items: center; gap: 13px; padding: 6px 14px; font-size: 16px; color: var(--normal); text-decoration: none; white-space: nowrap; } .rail a:focus-visible { outline-offset: -3px; }
+.rail a svg { color: #7893b0; } .rail a:hover { color: var(--strong); background: linear-gradient(90deg, #ffffff14, transparent); } .rail a:hover svg { color: var(--sky-ink); }
+.rail a[aria-current] { color: #fff; background: linear-gradient(90deg, #3b74a5b0, #2c4d6b30 75%, transparent); box-shadow: inset 3px 0 var(--sky); text-shadow: 0 0 14px #8cc8ffb0; } .rail a[aria-current] svg { color: #a9d7ff; filter: drop-shadow(0 0 6px #8cc8ff); }
+/* All the solvers come first, above a line. */
+.set .all { margin-bottom: 13px; } .all::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -7px; height: 1px; background: linear-gradient(90deg, var(--edge-lit), transparent); }
+.rail .source { margin-top: auto; background: none; justify-content: space-between; padding: 14px 6px 4px; font-size: 14px; color: var(--quiet); } .rail .source svg { width: 14px; height: 14px; }
 
 /* ---- pages ---- */
 .page { display: grid; grid-template: auto minmax(0, 1fr) / 280px minmax(0, 1fr); gap: var(--gap); max-width: 1500px; margin: 0 auto; padding: 26px 28px 28px; height: calc(100dvh - var(--bar)); min-height: 600px; }
@@ -221,7 +217,7 @@ textarea { resize: none; display: block; } ::placeholder { color: var(--quiet); 
   .top { position: sticky; width: auto; z-index: 10; height: var(--bar); padding: 0 14px; display: flex; align-items: center; gap: 12px; background: #08090cf2; border-bottom: 1px solid var(--edge); } .brand { font-size: 20px; } .brand img { width: 28px; height: 28px; }
   #here { display: block; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #menu { display: block; padding: 7px 15px; }
   .rail { display: none; position: fixed; z-index: 9; inset: var(--bar) 0 0; height: auto; padding: 14px 14px max(20px, env(safe-area-inset-bottom)); border: 0; } .open .rail { display: flex; } .open { overflow: hidden; }
-  .set, .drawer { grid-template-columns: 1fr 1fr; } .set { gap: 8px; } .set a { padding: 12px 14px; } .drawer { margin: 12px 0 0; padding: 6px; border-width: 1px; box-shadow: none; } .drawer a { padding: 11px 10px; } .rail .source { padding: 18px 6px 6px; }
+  .set { grid-template-columns: 1fr 1fr; } .set a { padding: 11px 14px; } .set .all { grid-column: 1 / -1; } .rail .source { padding: 18px 6px 6px; }
   .page, .page.picture, .page.decode { display: flex; flex-direction: column; align-items: stretch; gap: 16px; height: auto; min-height: 0; padding: 18px 14px 44px; }
   .title { font-size: 36px; } .heading { padding-bottom: 10px; } .lead { font-size: 16px; } #text { font-size: 17px; } .modes { width: 100%; } .modes button { flex: 1; padding: 8px 6px; }
   .plate { --cut: 18px; margin-top: 16px; } .out { padding: 18px 16px 20px; } .lamps { gap: 6px; } .lamps div { gap: min(2vw, 11px); } .lamps i { width: 27px; height: 27px; font-size: 12px; box-shadow: inset 0 0 0 1.5px #343943; }
