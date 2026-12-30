@@ -60,10 +60,12 @@ function icon(name, label, disabled, onclick) {
 }
 
 // typed is for changes inside a step, which stays as it is on the page.
+let stepsOpen = false; // whether the steps are there although there are none
 const typed = () => { if (!hand) { hand = true; $("more").hidden = true; } bake(); };
 
 function drawSteps(fromLine) {
-  $("no-steps").hidden = steps.length > 0; $("clear").hidden = !steps.length;
+  if (fromLine) stepsOpen = true;
+  $("chain").hidden = !steps.length && !stepsOpen; $("clear").hidden = !steps.length;
   $("steps").replaceChildren(...steps.map((s, i) => {
     const op = ops[s.name] || { key: "", encode: true };
     const way = (text, value) => el("button", { type: "button", textContent: text, "aria-pressed": s.encode === value, disabled: value && !op.encode, onclick: () => { s.encode = value; edited(); } });
@@ -195,13 +197,16 @@ async function bakeNow() {
 const pictureType = b => b[0] === 0x89 && b[1] === 0x50 ? "image/png" : b[0] === 0xff && b[1] === 0xd8 ? "image/jpeg" : b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 ? "image/gif" : b[0] === 0x42 && b[1] === 0x4d && b.length > 60 ? "image/bmp" : b[0] === 0x52 && b[8] === 0x57 && b[9] === 0x45 ? "image/webp" : null;
 function show(o) { output = o; if (hand) drawOutput(); }
 
+const opened = new Set();
 function drawOps() {
   const q = $("find").value.trim().toLowerCase(), also = Object.keys(info.aliases).filter(a => q && a.includes(q)).map(a => info.aliases[a]);
   const own = info.groups.map(g => [g.title.replace(/ \(.*/, "").replace("Vigenere", "Vigenère").replace(/ [a-z]{4,}/g, w => " " + w[1].toUpperCase() + w.slice(2)), g.ops.filter(o => o.name.includes(q) || nameOf(o.name).toLowerCase().includes(q) || also.includes(o.name)).map(o => [nameOf(o.name), () => push({ name: o.name, encode: false, key: "" }, !!o.key), ""])]);
   const chef = Chef.groups.map(g => ["CyberChef: " + g.title, g.ops.filter(n => n.toLowerCase().includes(q)).map(n => [n, () => push(chefStep(n)), Chef.ops[n].note])]);
-  if (!q || "spammimic".includes(q) || "spam mimic".includes(q)) own.push(["On Its Own Website", [["Spammimic", () => $("spam").showModal(), "Hides a short message in spam"]]]);
+  if (!q || "spammimic".includes(q) || "spam mimic".includes(q)) own.push(["Spam", [["Spammimic", () => $("spam").showModal(), "Hides a short message in spam"]]]);
   const found = [...own, ...chef].filter(g => g[1].length);
-  $("ops").replaceChildren(...found.flatMap(([title, list]) => [el("h3", { textContent: title }), ...list.map(([name, onclick, title]) => el("button", { type: "button", textContent: name, onclick, title }))]),
+  // The groups are closed until they are opened, or until a search finds something in them.
+  $("ops").replaceChildren(...found.flatMap(([title, list], i) => [title.startsWith("CyberChef: ") && !found[i - 1]?.[0].startsWith("CyberChef: ") ? el("h3", { textContent: "From CyberChef" }) : "", el("details", { open: !!q || opened.has(title), ontoggle: e => { if (!$("find").value.trim()) opened[e.target.open ? "add" : "delete"](title); } },
+    el("summary", {}, el("span", { textContent: title.replace("CyberChef: ", "") }), el("i", { textContent: list.length })), ...list.map(([name, onclick, note]) => el("button", { type: "button", textContent: name, onclick, title: note })))]).filter(Boolean),
     ...(found.length ? [] : [el("p", { className: "hint", textContent: "No cipher by that name." })]));
 }
 function push(step, key) {
@@ -217,6 +222,7 @@ $("find").onkeydown = e => { if (e.key !== "Enter") return;
 $("line").oninput = () => { steps = parse($("line").value); hand = steps.length > 0; if (!hand) output = current.result = null; drawSteps(true); drawResult(); };
 $("line").onblur = syncLine;
 $("spam").onclose = () => { const way = $("spam").returnValue; if (!/code$/.test(way)) return; if (!current.text.trim()) { say("Paste a text first"); $("text").focus(); return; } spammimic(way, current.text); };
+$("recipe").onclick = () => { stepsOpen = true; drawSteps(); $("as-text").open = true; $("line").focus(); $("chain").scrollIntoView({ block: "nearest" }); };
 $("copy-line").onclick = () => copy($("line").value, "Steps");
 $("clear").onclick = () => { steps = []; edited(); };
 function useOutput() { setInput(isText(output.bytes) ?? output.bytes, "Output"); steps = []; output = null; current.result = null; edited(); }

@@ -29,43 +29,57 @@
 <div class="stage">
 
 <main id="decode" class="page decode">
-  <div class="heading"><h1 class="title">Decode</h1></div>
+  <div class="heading"><h1 class="title">Decode</h1><p class="lead">Paste a ciphertext and get the answer. You don't need to know which cipher it is.</p></div>
   <div class="work">
-  <div id="lamps" class="lamps" aria-hidden="true"></div>
   <form id="composer" class="composer">
-    <label for="text" class="big">Paste a ciphertext</label>
-    <textarea id="text" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Or drop a picture, a recording or any other file"></textarea>
-    <p id="input-file" class="file" hidden></p>
-    <div class="inline">
-      <div><label for="keys">Keys to try</label><input id="keys" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="moon, tide"></div>
-      <div><label for="word">Known word</label><input id="word" spellcheck="false" autocomplete="off" autocapitalize="off"></div>
+    <div class="box">
+      <textarea id="text" rows="4" aria-label="Ciphertext" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste a ciphertext here, or drop a picture, a recording or any other file"></textarea>
+      <p id="input-file" class="file" hidden></p>
+      <div class="bar">
+        <button type="button" id="open-any" class="button">Open File</button>
+        <button type="button" id="hints" class="button" aria-expanded="false" aria-controls="options">Options</button>
+        <button type="button" id="reset" class="link danger" hidden>Clear</button>
+        <button id="go" class="button main" type="submit">Decode</button>
+      </div>
+      <div id="options" class="options-in" hidden>
+        <div class="inline">
+          <div><label for="keys">Key, if you have one</label><input id="keys" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="moon, tide"></div>
+          <div><label for="word">A word that is in the answer</label><input id="word" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="treasure"></div>
+        </div>
+        <ul class="ways">
+          <li><button type="button" id="brute" class="link">Brute Force Vigenère</button><span>Works out the key by itself</span></li>
+          <li><button type="button" id="magic" class="link">CyberChef Magic</button><span>Guesses layers of encoding</span></li>
+          <li><button type="button" id="pick-input" class="link">Use a File as Input</button><span>Runs your steps on what is in a file</span></li>
+        </ul>
+      </div>
     </div>
-    <div class="links">
-      <button id="go" class="button main" type="submit">Decode</button>
-      <button type="button" id="open-any" class="button">Open File</button>
-      <button type="button" id="brute" class="link">Brute Force Vigenère</button>
-      <button type="button" id="reset" class="link danger">Clear</button>
-    </div>
-    <p id="samples" class="samples">Try one:
-      <button type="button" class="link" data-text="RWhyIGdpb2cgbmxoeCBtaiB1dGRxeHIgc3JzaWF3IHh5ciBubGJ2byBrYmhlZQ==">Two layers</button>
-      <button type="button" class="link" data-text=".-.. --- --- -.- / ..- -. -.. . .-. / - .... . / - .... .. .-. -.. / -... . -. -.-. ....">Morse</button>
-      <button type="button" class="link" data-text="123 145 135 135 145 2346 / 2345 134 14 / 1345 23 1356 14 1345 / 1245 145 1345 2345 134">Braille numbers</button>
-      <button type="button" class="link" data-text="Nat hep ebsanahqmt dttitl vkedm nat mahlt kn pkvg kgp gtutl hgyt ehhdm rtabgp nat slttg phhl">Cryptogram</button></p>
   </form>
-  <section id="result" class="result" aria-label="Result" aria-live="polite" hidden></section>
-  <section id="chain" class="chain" aria-labelledby="chain-title">
-    <div class="over"><h2 id="chain-title">Steps</h2><p class="card-links"><button type="button" id="magic" class="link">CyberChef Magic</button><button type="button" id="pick-input" class="link">Use a File as Input</button><button type="button" id="clear" class="link danger" hidden>Clear Steps</button></p></div>
+  <section id="out" class="plate" aria-label="Answer"><div class="out">
+    <div id="result" class="result" aria-live="polite" hidden></div>
+    <div id="lamps" class="lamps" aria-hidden="true"></div>
+    <div id="empty" class="empty">
+      <p id="tell" class="tell">The answer shows up here</p>
+      <p id="samples" class="samples"><span>Try an example</span>
+        <button type="button" class="button small" data-text="RWhyIGdpb2cgbmxoeCBtaiB1dGRxeHIgc3JzaWF3IHh5ciBubGJ2byBrYmhlZQ==">Two Layers</button>
+        <button type="button" class="button small" data-text=".-.. --- --- -.- / ..- -. -.. . .-. / - .... . / - .... .. .-. -.. / -... . -. -.-. ....">Morse</button>
+        <button type="button" class="button small" data-text="123 145 135 135 145 2346 / 2345 134 14 / 1345 23 1356 14 1345 / 1245 145 1345 2345 134">Braille Numbers</button>
+        <button type="button" class="button small" data-text="Nat hep ebsanahqmt dttitl vkedm nat mahlt kn pkvg kgp gtutl hgyt ehhdm rtabgp nat slttg phhl">Cryptogram</button></p>
+    </div>
+  </div></section>
+  <section id="chain" class="chain" aria-labelledby="chain-title" hidden>
+    <div class="over"><h2 id="chain-title">Steps</h2><button type="button" id="clear" class="link danger" hidden>Clear Steps</button></div>
+    <p class="hint">Each step works on what the one above it gives. Change one and the answer changes too.</p>
     <ol id="steps" class="steps"></ol>
-    <p id="no-steps" class="hint">The steps to an answer show up here, and you can change them. To build your own, pick a cipher from the list or paste a CyberChef recipe below.</p>
-    <div class="as-text"><label for="line">Steps as Text</label>
-      <div class="join"><input id="line" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="base64 > reverse > caesar 13"><button type="button" id="copy-line" class="button">Copy</button></div></div>
+    <details id="as-text" class="as-text"><summary>Steps as Text</summary>
+      <div class="join"><input id="line" aria-label="Steps as text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="base64 > reverse > caesar 13"><button type="button" id="copy-line" class="button">Copy</button></div></details>
   </section>
   <section id="more" class="more" aria-label="Other answers" hidden></section>
   </div>
-  <aside class="panel side ciphers" aria-label="Ciphers">
-    <h2>Ciphers</h2>
+  <aside class="panel side ciphers" aria-labelledby="ciphers-title">
+    <div><h2 id="ciphers-title">Pick a Cipher</h2><p class="note">If you already know it</p></div>
     <input id="find" type="search" placeholder="Search" aria-label="Search ciphers" spellcheck="false" autocomplete="off">
     <div id="ops" class="rows ops"></div>
+    <button type="button" id="recipe" class="link">Paste a CyberChef Recipe</button>
   </aside>
 </main>
 
