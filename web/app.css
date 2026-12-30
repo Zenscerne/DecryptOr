@@ -1,6 +1,6 @@
 /* The look of zenscerne.xyz: near black with a dotted backdrop, square plates and
    headings that glow. White is what to press first, blue is what else can be
-   pressed, and the yellow of a lamp is only for what came out. */
+   pressed, and yellow is only for what came out. */
 /* Zekton may not be handed on, so it comes from zenscerne.xyz, or from the computer
    when it is installed. Tektur stands in until it is there. */
 @font-face { font-family: Zekton; font-weight: 400; font-display: swap; src: local("Zekton Regular"), local("Zekton-Regular"), url(https://www.zenscerne.xyz/fonts/Zekton-Regular.woff2) format("woff2"); }
@@ -101,21 +101,11 @@ textarea { resize: none; display: block; } ::placeholder { color: var(--quiet); 
 .options-in { padding: 16px; border-top: 1px solid var(--edge); background: var(--plate); } .inline { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .ways { list-style: none; padding: 0; margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; } .ways .link { display: block; padding: 0; } .ways span { font-size: 14px; color: var(--quiet); }
 /* A plate with two corners cut off, like the icon. The colour behind it is its border. */
-.plate { --cut: 26px; position: relative; container-type: inline-size; margin-top: 22px; scroll-margin-top: 72px; background: linear-gradient(200deg, #6f86a3, #2a2d35 45%); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.plate { --cut: 26px; position: relative; margin-top: 22px; scroll-margin-top: 72px; background: linear-gradient(200deg, #6f86a3, #2a2d35 45%); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .plate::before { content: ""; position: absolute; inset: 1px; background: radial-gradient(circle, #dfe6ff18 .7px, transparent 1.1px) 0 0 / 6px 6px, linear-gradient(200deg, #1a2029, #0a0b0e 60%); clip-path: inherit; }
 .out { position: relative; padding: 26px 28px 28px; } .result { min-width: 0; }
-.empty { text-align: center; margin-top: 18px; } .tell { font: 600 19px/1.4 var(--head); color: var(--strong); }
-.lamps { display: grid; justify-items: center; gap: 9px; }
-.lamps div { display: flex; gap: 14px; }
-.lamps i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 600 16px/1 var(--head); color: #59606e; background: radial-gradient(circle at 50% 30%, #20242b, #0b0c0f 70%); box-shadow: inset 0 0 0 2px #343943, 0 1px #ffffff14; }
-.lamps .on, .lamps .now { color: #3a2700; background: radial-gradient(circle at 50% 42%, #fffaf0, var(--lamp) 62%, #e0a63c); box-shadow: 0 0 30px 6px #ffc95c80; }
-.lamps .used { color: var(--lamp); background: radial-gradient(circle at 50% 40%, #54421c, #251c0b 75%); box-shadow: inset 0 0 0 2px #a07c36, 0 0 14px #ffc95c30; } .lamps .used.now { animation: glow .5s ease-out; }
-@keyframes glow { from { color: #3a2700; background: #ffe3a3; box-shadow: 0 0 32px 8px #ffc95ca0; } }
-/* Beside an answer the lamps are small, and where there is no room they go. */
-.answered .lamps { display: none; }
-@container (min-width: 700px) { .answered .out:not(:has(.long, .answer img, .answer iframe, .facts)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; } .answered .out:not(:has(.long, .answer img, .answer iframe, .facts)) .lamps { display: grid; align-content: start; gap: 5px; padding-right: 8px; } .answered .lamps div { gap: 6px; } .answered .lamps i { width: 24px; height: 24px; font-size: 11px; box-shadow: inset 0 0 0 1.5px #343943; } }
+.tell { padding: 34px 0; text-align: center; font: 600 19px/1.4 var(--head); color: var(--quiet); }
 #text { font-size: 18px; line-height: 1.6; padding: 14px 16px; min-height: 132px; overflow-y: auto; overflow-wrap: anywhere; }
-.samples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 14px; color: var(--quiet); font-size: 15px; } .samples span { margin-right: 6px; }
 .chain, .more { margin-top: 30px; scroll-margin-top: 80px; } .next { flex-wrap: wrap; }
 .verdict { display: flex; gap: 4px 12px; align-items: baseline; flex-wrap: wrap; } .verdict b { font: 600 17px var(--head); } .verdict + .join { margin-top: 14px; }
 .answer { display: flex; gap: 20px; align-items: flex-start; margin: 6px 0 14px; } .answer .join { flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 270px; }
@@ -220,9 +210,9 @@ textarea { resize: none; display: block; } ::placeholder { color: var(--quiet); 
   .set { grid-template-columns: 1fr 1fr; } .set a { padding: 11px 14px; } .set .all { grid-column: 1 / -1; } .rail .source { padding: 18px 6px 6px; }
   .page, .page.picture, .page.decode { display: flex; flex-direction: column; align-items: stretch; gap: 16px; height: auto; min-height: 0; padding: 18px 14px 44px; }
   .title { font-size: 36px; } .heading { padding-bottom: 10px; } .lead { font-size: 16px; } #text { font-size: 17px; } .modes { width: 100%; } .modes button { flex: 1; padding: 8px 6px; }
-  .plate { --cut: 18px; margin-top: 16px; } .out { padding: 18px 16px 20px; } .lamps { gap: 6px; } .lamps div { gap: min(2vw, 11px); } .lamps i { width: 27px; height: 27px; font-size: 12px; box-shadow: inset 0 0 0 1.5px #343943; }
+  .plate { --cut: 18px; margin-top: 16px; } .out { padding: 18px 16px 20px; } .tell { padding: 20px 0; }
   input, textarea, select { font-size: 16px; } /* smaller makes a phone zoom in */
-  .bar { flex-wrap: wrap; } .bar .main { order: 1; flex: 1 1 100%; padding: 12px; } .inline { grid-template-columns: 1fr; gap: 12px; } .samples span { flex-basis: 100%; margin: 0; }
+  .bar { flex-wrap: wrap; } .bar .main { order: 1; flex: 1 1 100%; padding: 12px; } .inline { grid-template-columns: 1fr; gap: 12px; }
   .answer { flex-direction: column; gap: 12px; } .answer iframe { width: 100%; flex: none; } .others button { flex-direction: column; gap: 1px; } .others span:last-child { max-width: 100%; }
   .rows, .found, .tool > .scroll { overflow: visible; } .ciphers { position: static; height: auto; min-height: 0; } .ciphers .ops { overflow-y: auto; max-height: 300px; flex: none; }
   .finder { display: block; } .words .side { order: 3; } .ask { padding: 16px 16px 12px; } .found { padding: 4px 16px 12px; min-height: 90px; } .under, .loading { padding-left: 16px; padding-right: 16px; } .matches { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .under { flex-wrap: wrap; } .under span { flex-basis: 100%; }

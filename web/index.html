@@ -72,15 +72,7 @@
   </form>
   <section id="out" class="plate" aria-label="Answer"><div class="out">
     <div id="result" class="result" aria-live="polite" hidden></div>
-    <div id="lamps" class="lamps" aria-hidden="true"></div>
-    <div id="empty" class="empty">
-      <p id="tell" class="tell">The answer shows up here</p>
-      <p id="samples" class="samples"><span>Try an example</span>
-        <button type="button" class="button small" data-text="RWhyIGdpb2cgbmxoeCBtaiB1dGRxeHIgc3JzaWF3IHh5ciBubGJ2byBrYmhlZQ==">Two Layers</button>
-        <button type="button" class="button small" data-text=".-.. --- --- -.- / ..- -. -.. . .-. / - .... . / - .... .. .-. -.. / -... . -. -.-. ....">Morse</button>
-        <button type="button" class="button small" data-text="123 145 135 135 145 2346 / 2345 134 14 / 1345 23 1356 14 1345 / 1245 145 1345 2345 134">Braille Numbers</button>
-        <button type="button" class="button small" data-text="Nat hep ebsanahqmt dttitl vkedm nat mahlt kn pkvg kgp gtutl hgyt ehhdm rtabgp nat slttg phhl">Cryptogram</button></p>
-    </div>
+    <p id="tell" class="tell">The answer shows up here</p>
   </div></section>
   <section id="chain" class="chain" aria-labelledby="chain-title" hidden>
     <div class="over"><h2 id="chain-title">Steps</h2><button type="button" id="clear" class="link danger" hidden>Clear Steps</button></div>
@@ -92,7 +84,7 @@
   <section id="more" class="more" aria-label="Other answers" hidden></section>
   </div>
   <aside class="panel side ciphers" aria-labelledby="ciphers-title">
-    <div><h2 id="ciphers-title">Pick a Cipher</h2><p class="note">If you already know it</p></div>
+    <h2 id="ciphers-title">Pick a Cipher</h2>
     <input id="find" type="search" placeholder="Search" aria-label="Search ciphers" spellcheck="false" autocomplete="off">
     <div id="ops" class="rows ops"></div>
     <button type="button" id="recipe" class="link">Paste a CyberChef Recipe</button>
@@ -250,7 +242,6 @@
   </form>
 </dialog>
 <script src="core.js"></script>
-<script src="lamps.js"></script>
 <script src="app.js"></script>
 <script src="chef.js"></script>
 <script src="chain.js"></script>

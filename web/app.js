@@ -85,7 +85,7 @@ const tone = r => TONES[r.title] || "bad";
 function reset() {
   stop(); current = blank(); steps = []; output = null; hand = stepsOpen = false;
   for (const f of ["keys", "word"]) $(f).value = "";
-  options(false); setInput(""); drawSteps(); drawResult(); Lamps.dark(); if (!coarse) $("text").focus();
+  options(false); setInput(""); drawSteps(); drawResult(); if (!coarse) $("text").focus();
 }
 
 const note = text => text ? text[0].toUpperCase() + text.slice(1) : "";
@@ -97,11 +97,9 @@ const press = (textContent, onclick) => el("button", { type: "button", className
 function drawEmpty() {
   const ready = !!current.text.trim() || !!inputFile, busy = steps.length > 0 || !!running;
   $("tell").textContent = running ? "Looking for the answer" : !ready ? steps.length ? "Paste a ciphertext for the steps to work on" : "The answer shows up here" : hand ? "See the steps below" : coarse ? "Now press Decode" : "Now press Decode, or Enter";
-  $("samples").hidden = ready || busy;
   $("reset").hidden = !ready && !busy && !current.keys && !current.word;
 }
-// The answer and the lamps share a plate.
-function showResult(on) { $("result").hidden = !on; $("empty").hidden = on; $("out").classList.toggle("answered", on); }
+function showResult(on) { $("result").hidden = !on; $("tell").hidden = on; }
 function options(open) { $("options").hidden = !open; $("hints").setAttribute("aria-expanded", open); }
 $("hints").onclick = () => options($("options").hidden);
 
@@ -177,7 +175,7 @@ function guessList(guesses) {
 let running = null;
 function stop() {
   if (!running) return;
-  running.abort.abort(); clearInterval(running.clock); clearTimeout(running.search); running = null;
+  running.abort.abort(); clearInterval(running.clock); running = null;
   $("go").textContent = "Decode"; $("go").classList.remove("busy"); say(""); drawEmpty();
 }
 async function run(extra = {}) {
@@ -189,7 +187,6 @@ async function run(extra = {}) {
   const took = () => (performance.now() - start) / 1000;
   job.clock = setInterval(() => { if (took() > .4) say(`Trying ${job.stage}… ${Math.floor(took())} s`, true); }, 200);
   $("go").textContent = "Stop"; $("go").classList.add("busy"); hand = false; drawEmpty();
-  job.search = setTimeout(Lamps.search, 350);
   try {
     const res = await api("decode", { text: m.text, keys: m.keys.split(",").map(k => k.trim()).filter(Boolean), word: m.word.trim(), max: 26, ...extra }, job.abort.signal);
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -205,26 +202,25 @@ async function run(extra = {}) {
       }
     }
     if (running === job) stop();
-    if (current === m) { adopt(); drawResult(); const best = m.result.answers[0]; if (best && tone(m.result) !== "bad") Lamps.spell(best.words || best.text); else Lamps.dark(); if (coarse) $("out").scrollIntoView({ block: "start", behavior: "smooth" }); }
+    if (current === m) { adopt(); drawResult(); if (coarse) $("out").scrollIntoView({ block: "start", behavior: "smooth" }); }
   } catch (e) {
     if (e.name === "AbortError") return;
     if (running === job) stop();
-    Lamps.dark(); say(e.message || "Something went wrong");
+    say(e.message || "Something went wrong");
   }
 }
 
-$("composer").onsubmit = e => { e.preventDefault(); if (running) { stop(); Lamps.dark(); say("Stopped"); } else run(); };
+$("composer").onsubmit = e => { e.preventDefault(); if (running) { stop(); say("Stopped"); } else run(); };
 for (const f of ["text", "keys", "word"]) $(f).oninput = e => {
   current[f] = e.target.value;
   if (f !== "text") return drawEmpty();
-  grow(); if (e.data) Lamps.type(e.data);
+  grow();
   if (hand) return bake();
-  if (current.result) { current.result = null; steps = []; drawSteps(); Lamps.dark(); } // it was about another text
+  if (current.result) { current.result = null; steps = []; drawSteps(); } // it was about another text
   drawResult();
 };
 // The box is as high as the text, up to a point.
 function grow() { const t = $("text"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, innerHeight * .4) + "px"; }
-for (const b of document.querySelectorAll("#samples [data-text]")) b.onclick = () => decodeThis(b.dataset.text);
 $("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); } };
 $("text").onpaste = () => setTimeout(() => { if (!hand && current.text.trim()) run(); }); // no need to press anything
 $("reset").onclick = reset;
@@ -285,7 +281,7 @@ $("open-any").onclick = () => pickFile("", takeFile);
 // ---- start ----
 let info = { groups: [], aliases: {} };
 addEventListener("DOMContentLoaded", async () => {
-  lamps(); drawResult(); route();
+  drawResult(); route();
   if (coarse) { $("text").placeholder = "Paste a ciphertext here, or open a picture, a recording or any other file"; for (const h of document.querySelectorAll(".intro h2")) h.textContent = h.textContent.replace(/Drop (.*) here/, "Open $1"); }
   if (/\.github\.io$/.test(location.hostname)) { // the repository has the same name as the site
     const a = $("source"); a.href = `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || location.hostname}`; a.hidden = false;
