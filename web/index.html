@@ -22,9 +22,25 @@
   <button type="button" id="menu" class="button" aria-expanded="false" aria-controls="rail">Menu</button>
 </header>
 <nav id="rail" class="rail" aria-label="Tools">
-  <div class="set"><a id="tab-decode" href="#decode">Decode</a><a id="tab-image" href="#image">Image</a><a id="tab-sound" href="#sound">Sound</a><a id="tab-regex" href="#regex">Regex</a><a id="tab-links" href="#links">Links</a></div>
-  <div class="set solver-set"><a id="tab-solvers" href="#solvers">Solvers</a><a id="tab-lights-out-solver" href="#lights-out-solver">Lights Out</a><a id="tab-nonogram-solver" href="#nonogram-solver">Nonogram</a><a id="tab-minesweeper-solver" href="#minesweeper-solver">Minesweeper</a><a id="tab-loopover-solver" href="#loopover-solver">Loopover</a><a id="tab-slider-puzzle-solver" href="#slider-puzzle-solver">Slider</a><a id="tab-sudoku-solver" href="#sudoku-solver">Sudoku</a><a id="tab-sokoban-solver" href="#sokoban-solver">Sokoban</a><a id="tab-laser-mirror-solver" href="#laser-mirror-solver">Laser Mirrors</a></div>
-  <a id="source" class="source" hidden target="_blank" rel="noopener">GitHub</a>
+  <div class="set">
+    <a id="tab-decode" href="#decode"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2.6M10 14.9v2.6M2.5 10h2.6M14.9 10h2.6M4.7 4.7l1.8 1.8M13.5 13.5l1.8 1.8M4.7 15.3l1.8-1.8M13.5 6.5l1.8-1.8"/></svg>Decode</a>
+    <a id="tab-image" href="#image"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 3.5h15v13h-15zM2.5 13.5l4.5-4.5 4 4 2.5-2.5 4 4"/><circle class="f" cx="13.2" cy="7.2" r="1.5"/></svg>Image</a>
+    <a id="tab-sound" href="#sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 8.5v3M6.2 5.5v9M10 2.5v15M13.8 6.5v7M17.5 8.5v3"/></svg>Sound</a>
+    <a id="tab-regex" href="#regex"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="f" d="M3 13.5h3.5V17H3z"/><path d="M12.5 3v9M8.6 5.3l7.8 4.4M16.4 5.3L8.6 9.7"/></svg>Regex</a>
+    <a id="tab-links" href="#links"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 6.5L11 4a3.6 3.6 0 0 1 5 5l-2.5 2.5M11.5 13.5L9 16a3.6 3.6 0 0 1-5-5l2.5-2.5M7.7 12.3l4.6-4.6"/></svg>Links</a>
+    <a id="tab-solvers" href="#solvers"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 2.8h5.7v5.7H2.8zM11.5 11.5h5.7v5.7h-5.7zM2.8 11.5h5.7v5.7H2.8z"/><path class="f" d="M10.8 2h7.2v7.2h-7.2z"/></svg>Solvers</a>
+  </div>
+  <div class="drawer" role="group" aria-label="Solvers">
+    <a id="tab-lights-out-solver" href="#lights-out-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h3v3H3zM14 3h3v3h-3zM3 14h3v3H3zM14 14h3v3h-3z"/><path class="f" d="M7.9 2.4h4.2v4.2H7.9zM2.4 7.9h4.2v4.2H2.4zM7.9 7.9h4.2v4.2H7.9zM13.4 7.9h4.2v4.2h-4.2zM7.9 13.4h4.2v4.2H7.9z"/></svg>Lights Out</a>
+    <a id="tab-nonogram-solver" href="#nonogram-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="f" d="M4.4 2.5h3.7v3.7h3.8V2.5h3.7v3.7h2.4v5.6h-3.2v3h-3V18H8.2v-3.2h-3v-3H2V6.2h2.4z"/></svg>Nonogram</a>
+    <a id="tab-minesweeper-solver" href="#minesweeper-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 2.5v15M3.5 17.5h8"/><path class="f" d="M7 2.5l9.5 4.2L7 11z"/></svg>Minesweeper</a>
+    <a id="tab-loopover-solver" href="#loopover-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 9V6.5h14M13.5 3.2l3.3 3.3-3.3 3.3M17.5 11v2.5h-14M6.5 10.2l-3.3 3.3 3.3 3.3"/></svg>Loopover</a>
+    <a id="tab-slider-puzzle-solver" href="#slider-puzzle-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 2.5h15v15h-15z"/><path class="f" d="M5 5h4.4v4.4H5zM10.6 5H15v4.4h-4.4zM5 10.6h4.4V15H5z"/></svg>Slider</a>
+    <a id="tab-sudoku-solver" href="#sudoku-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 2.5h15v15h-15zM7.5 2.5v15M12.5 2.5v15M2.5 7.5h15M2.5 12.5h15"/><path class="f" d="M7.5 7.5h5v5h-5z"/></svg>Sudoku</a>
+    <a id="tab-sokoban-solver" href="#sokoban-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 2.5h15v15h-15zM5.7 5.7h8.6v8.6H5.7zM5.7 5.7l8.6 8.6M14.3 5.7l-8.6 8.6"/></svg>Sokoban</a>
+    <a id="tab-laser-mirror-solver" href="#laser-mirror-solver"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 11h8.5V2"/><path stroke-width="2.6" d="M6 17.5L17 6.5"/></svg>Laser Mirrors</a>
+  </div>
+  <a id="source" class="source" hidden target="_blank" rel="noopener">GitHub<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h9v9M16 4L4.5 15.5"/></svg></a>
 </nav>
 <div class="stage">
 
