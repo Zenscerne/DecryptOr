@@ -439,6 +439,10 @@ You only need to do this if you want your own copy of the site. You need a GitHu
 
 The site is then at `https://NAME.github.io/REPOSITORY/`. Every later push to `main` runs the tests and publishes the site again.
 
+[zenscerne.xyz/decryptor](https://www.zenscerne.xyz/decryptor/) shows that same site. Its `vercel.json` passes everything under
+`/decryptor/` on to GitHub Pages, so a new version arrives there by itself, within about 10 minutes. The two whole word
+lists still come straight from GitHub.
+
 To run it on your own computer, install [Go 1.22 or newer](https://go.dev/dl/) and run this in the project folder:
 
 ```

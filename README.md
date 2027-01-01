@@ -2,7 +2,7 @@
   <img src="docs/logo.png" alt="decryptor" width="720">
 </p>
 
-### [open the website](https://zenscerne.github.io/DecryptOr/)
+### [open the website](https://www.zenscerne.xyz/decryptor/)
 
 ## overview
 
