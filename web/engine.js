@@ -20,6 +20,9 @@ onmessage = async ({ data: m }) => {
   else if (m.unpack) {
     const part = attempt(() => engineUnpack(m.unpack));
     if (typeof part === "string") postMessage({ id: m.id, end: true, error: part }); else postMessage({ id: m.id, part }, [part.edges.buffer, part.ahead.buffer]);
+  } else if (m.quick || m.lists && !m.gather) {
+    const error = attempt(() => m.quick ? engineQuick(m.quick) : engineLists(m.lists));
+    postMessage({ id: m.id, end: true, error: error || "" });
   } else if (m.gather) {
     const error = attempt(() => { if (m.lists) engineLists(m.lists); return engineGather(m.gather); });
     postMessage({ id: m.id, end: true, error: error || "" });

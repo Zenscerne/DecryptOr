@@ -1,4 +1,4 @@
-// Generated from sokoban-solver.jsx by tools/build.js — do not edit.
+// Generated from sokoban-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 // Sokoban Solver: draw the warehouse, press Solve, watch the answer played
 // back. The search itself lives in /tools/sokoban-worker.js, which runs off
 // the main thread so a long search can be cancelled; this file is the level,

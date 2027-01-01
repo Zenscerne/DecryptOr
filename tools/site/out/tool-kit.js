@@ -1,4 +1,4 @@
-// Generated from tool-kit.jsx by tools/build.js — do not edit.
+// Generated from tool-kit.jsx by tools/site/solvers.mjs. Don't edit it.
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 // Shared building blocks for every tool page: colours and styles, the header and
 // info panel, steppers, the Solve / Clear action bar, playback controls, a move
@@ -32,10 +32,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     "slider-puzzle-solver": "#5ee0a0",
     "sudoku-solver": "#b8e05a",
     "sokoban-solver": "#d9a066",
-    "laser-mirror-solver": "#ff5ca8",
-    "quick-decoder": "#c9a3ff",
-    "link-identifier": "#4dd6c8",
-    "profile-lookup": "#5b9dff"
+    "laser-mirror-solver": "#ff5ca8"
   };
   const DEFAULT_ACCENT = "#d9a8ff";
 
@@ -53,10 +50,7 @@ function _extends() { return _extends = Object.assign ? Object.assign.bind() : f
     "slider-puzzle-solver": "#1fae72",
     "sudoku-solver": "#78b01c",
     "sokoban-solver": "#a8702c",
-    "laser-mirror-solver": "#e8508f",
-    "quick-decoder": "#a575ef",
-    "link-identifier": "#17b3a4",
-    "profile-lookup": "#3080e6"
+    "laser-mirror-solver": "#e8508f"
   };
   const DEFAULT_ACCENT_LIGHT = "#a86ce8";
 

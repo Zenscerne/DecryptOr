@@ -1,3 +1,5 @@
+//go:build !onlywords && !onlytext
+
 package engine
 
 import (
@@ -7,6 +9,13 @@ import (
 
 	"decryptor/internal/stego"
 )
+
+func init() {
+	add(map[string]func(*Reply, *Request){
+		"picture/open": pictureOpen, "picture/report": pictureReport, "picture/bits": pictureBits, "picture/keys": pictureKeys,
+		"picture/save": pictureSave, "picture/qr": pictureQR, "qr": repairQR, "picture/symbols": pictureSymbols,
+	})
+}
 
 // Pictures and recordings are sent as they are, with the options in a header.
 

@@ -53,6 +53,7 @@ function openPage(name, query = "") {
   name = OLD[name] || name;
   if (!PLACES[name]) name = HOME;
   const place = PLACES[name], tab = $("tab-" + (place.tab || name));
+  if (name !== currentPage) scrollTo(0, 0);
   currentPage = name;
   for (const t of document.querySelectorAll(".page")) t.hidden = t.id !== place.page;
   for (const t of links) if (t === tab) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
@@ -283,11 +284,11 @@ let info = { groups: [], aliases: {} };
 addEventListener("DOMContentLoaded", async () => {
   drawResult(); route();
   if (coarse) { $("text").placeholder = "Paste a ciphertext here, or open a picture, a recording or any other file"; for (const h of document.querySelectorAll(".intro h2")) h.textContent = h.textContent.replace(/Drop (.*) here/, "Open $1"); }
-  if (/\.github\.io$/.test(location.hostname)) { // the repository has the same name as the site
-    const a = $("source"); a.href = `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || location.hostname}`; a.hidden = false;
-  }
+  const home = /\.github\.io$/.test(location.hostname) ? `${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || location.hostname}` : /(^|\.)zenscerne\.xyz$/.test(location.hostname) && "Zenscerne/DecryptOr";
+  if (home) { $("source").href = "https://github.com/" + home; $("source").hidden = false; } // the repository has the same name as the site
+  if (PLACES[currentPage].page === "words-page") await Engine.loadQuick().catch(() => {}); // first what this page needs
   try { info = await (await api("info")).json(); }
   catch (e) { say(e.message || "The engine didn't load. Reload the page.", true); return; }
   $("family").replaceChildren(...info.family.map(n => el("label", {}, el("input", { type: "checkbox", value: n, checked: true }), el("span", { textContent: n === "vigenere" ? "Vigenère" : n.replace(/-/g, " ").replace(/\b./g, c => c.toUpperCase()) }))));
-  startChain();
+  startChain(); spare();
 });

@@ -19,6 +19,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -43,7 +44,7 @@ func main() {
 	}
 	out := args[0]
 	if b, err := os.ReadDir(out); err == nil && len(b) > 0 {
-		if _, err := os.Stat(filepath.Join(out, "engine.bin")); err != nil {
+		if _, err := os.Stat(filepath.Join(out, "wasm_exec.js")); err != nil {
 			check(fmt.Errorf("%s has other things in it", out))
 		}
 	}
@@ -94,14 +95,23 @@ func main() {
 	}
 
 	// The engine.
-	wasm := filepath.Join(os.TempDir(), "decryptor-engine.wasm")
-	c := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w", "-o", wasm, "./cmd/engine")
-	c.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0")
-	c.Stderr = os.Stderr
-	check(c.Run())
-	b, err := os.ReadFile(wasm)
-	check(err)
-	files["engine.bin"] = zip(b)
+	for _, kind := range []string{"text", "files", "words"} {
+		wasm := filepath.Join(os.TempDir(), "decryptor-engine.wasm")
+		build := func(extra ...string) error {
+			c := exec.Command("go", "build", "-trimpath", "-tags", "only"+kind, "-ldflags", "-s -w", "-o", wasm, "./cmd/engine")
+			c.Env = append(append(os.Environ(), "GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0"), extra...)
+			if extra == nil {
+				c.Stderr = os.Stderr
+			}
+			return c.Run()
+		}
+		if build("GOEXPERIMENT=nojsonv2") != nil { // the older JSON package is a good deal smaller, while Go still has it
+			check(build())
+		}
+		b, err := os.ReadFile(wasm)
+		check(err)
+		files["engine-"+kind+".bin"] = zip(b)
+	}
 	root, err := exec.Command("go", "env", "GOROOT").Output()
 	check(err)
 	for _, dir := range []string{"lib", "misc"} { // where it is depends on the version of Go
@@ -113,11 +123,25 @@ func main() {
 	if files["wasm_exec.js"] == nil {
 		check(fmt.Errorf("Go's wasm_exec.js wasn't found"))
 	}
-	for to, from := range map[string]string{"lists": "lists", "common": "common", "full": "phrases"} {
+	for to, from := range map[string]string{"lists": "lists", "quick": "quick", "common": "common", "full": "phrases"} {
 		b, err := os.ReadFile("internal/words/data/" + from + ".bin")
 		check(err)
 		files["words/"+to+".bin"] = b
 	}
+
+	// The page's scripts go into one file, which saves asking for each of them.
+	page := string(files["index.html"])
+	var all bytes.Buffer
+	for _, tag := range regexp.MustCompile(`<script defer src="([^"]+)"></script>\n?`).FindAllStringSubmatch(page, -1) {
+		all.Write(files[tag[1]])
+		all.WriteString("\n")
+		page = strings.Replace(page, tag[0], "", 1)
+		if !slices.Contains([]string{"codes.js", "views.js", "spectro.js"}, tag[1]) { // which a worker uses too
+			delete(files, tag[1])
+		}
+	}
+	files["site.js"] = all.Bytes()
+	page = strings.Replace(page, `<link rel="stylesheet" href="app.css">`, `<script defer src="site.js"></script>`+"\n"+`<link rel="stylesheet" href="app.css">`, 1)
 
 	// A new version has new addresses, so that nobody gets half of the old one.
 	h := sha256.New()
@@ -133,8 +157,16 @@ func main() {
 		total += len(files[n])
 	}
 	v := hex.EncodeToString(h.Sum(nil))[:10]
-	page := string(files["index.html"])
-	page = strings.Replace(page, `<html lang="en">`, `<html lang="en" data-build="`+v+`">`, 1)
+	marks := map[string]string{} // big files that often stay the same have a mark of their own
+	for n, b := range files {
+		if strings.HasPrefix(n, "engine-") || strings.HasPrefix(n, "words/") || n == "chef/ChefWorker.js" || n == "chef/ops.json" {
+			s := sha256.Sum256(b)
+			marks[n] = hex.EncodeToString(s[:5])
+		}
+	}
+	m, err := json.Marshal(marks)
+	check(err)
+	page = strings.Replace(page, `<html lang="en">`, `<html lang="en" data-build="`+v+`" data-marks='`+string(m)+`'>`, 1)
 	for _, n := range names {
 		if e := filepath.Ext(n); !strings.Contains(n, "/") && (e == ".js" || e == ".css") {
 			page = strings.ReplaceAll(page, `"`+n+`"`, `"`+n+`?v=`+v+`"`)

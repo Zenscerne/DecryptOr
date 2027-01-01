@@ -1,29 +1,15 @@
-// Copies the tools from zenscerne.xyz into DecryptOr.
+// Takes what DecryptOr shares with zenscerne.xyz out of a copy of that website: what
+// is known about links, and the looks of a tool page. The solvers are in src.
 //
 //   node tools/site/pack.mjs path/to/Personal-Website tools/site/out
-//
-// The tools are taken as they are, except that they look for their workers beside
-// them and that what is about Roblox is left out. Their page styles come out of
-// index.html.
 import fs from "node:fs";
 import path from "node:path";
 
 const [site, out] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
-// without takes parts out of a file, and complains when the website has changed.
-const without = (text, ...parts) => parts.reduce((t, p) => { const next = t.replace(p, ""); if (next === t) throw Error(`not found: ${p}`); return next; }, text);
-const less = {
-  "tool-kit.js": [/^ *"roblox-scanner": .*\n/m, /^ *"roblox-scanner": .*\n/m],
-};
-for (const f of fs.readdirSync(path.join(site, "tools"))) {
-  if (f.endsWith(".js") && !/^(build|quick-decoder|backdrop|roblox|profile)/.test(f)) fs.writeFileSync(path.join(out, f), without(fs.readFileSync(path.join(site, "tools", f), "utf8"), ...less[f] || []).replaceAll('"/tools/', '"'));
-}
-
-// Links has a page of its own here, so only what is known about links is taken.
-const link = fs.readFileSync(path.join(out, "link-identifier.js"), "utf8"), from1 = link.indexOf("const MAX_INPUT"), to1 = link.indexOf("// ---------------------------------------------------------------------\n// UI");
+const link = fs.readFileSync(path.join(site, "tools/link-identifier.js"), "utf8"), from1 = link.indexOf("const MAX_INPUT"), to1 = link.indexOf("// ---------------------------------------------------------------------\n// UI");
 if (from1 < 0 || to1 < 0) throw Error("link-identifier.js has changed");
 fs.writeFileSync(path.join(out, "links-known.js"), "// Taken from zenscerne.xyz by tools/site/pack.mjs.\nconst KnownLinks = (() => {\n" + link.slice(from1, to1) + "return analyzeAll;\n})();\n");
-fs.rmSync(path.join(out, "link-identifier.js"));
 
 // The dark colours, and the rules for hovering and focus that inline styles can't hold.
 const css = /<style>([\s\S]*?)<\/style>/.exec(fs.readFileSync(path.join(site, "index.html"), "utf8"))[1];

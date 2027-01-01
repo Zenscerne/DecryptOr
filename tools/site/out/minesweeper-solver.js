@@ -1,4 +1,4 @@
-// Generated from minesweeper-solver.jsx by tools/build.js — do not edit.
+// Generated from minesweeper-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 // Minesweeper Solver: from a partially revealed board it proves which unknown
 // squares are safe and which are mines, then gives the exact mine probability
 // for the rest. Algorithm: trivial counting rules -> subset elimination between

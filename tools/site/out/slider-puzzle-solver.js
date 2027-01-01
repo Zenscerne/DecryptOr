@@ -1,4 +1,4 @@
-// Generated from slider-puzzle-solver.jsx by tools/build.js — do not edit.
+// Generated from slider-puzzle-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 // Slider Solver, an N-puzzle (sliding tile) solver for 2x2 through 10x10,
 // aimed at any goal layout, set square by square on the goal board.
 //

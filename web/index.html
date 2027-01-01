@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' https://www.zenscerne.xyz; img-src 'self' data: blob: https://i.imgur.com; media-src blob:; connect-src 'self' https://www.zenscerne.xyz; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action https://www.spammimic.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self' https://www.zenscerne.xyz; img-src 'self' data: blob: https://i.imgur.com; media-src blob:; connect-src 'self' https://www.zenscerne.xyz https://zenscerne.github.io; worker-src 'self'; frame-src 'self'; base-uri 'none'; form-action https://www.spammimic.com">
 <title>DecryptOr: paste a cipher, get the answer</title>
 <meta name="description" content="Cryptic puzzle solving tool that runs in your browser. Decodes ciphers, finds what is hidden in images and audio, and solves logic puzzles.">
 <meta name="theme-color" content="#08090c">
@@ -13,7 +13,22 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="icon.png" sizes="128x128">
 <link rel="apple-touch-icon" href="touch-icon.png">
 <link rel="preload" href="https://www.zenscerne.xyz/fonts/Zekton-Regular.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="https://www.zenscerne.xyz/fonts/zektonbo.woff2" as="font" type="font/woff2" crossorigin>
+<script src="start.js"></script>
 <link rel="stylesheet" href="app.css">
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+<script defer src="chef.js"></script>
+<script defer src="chain.js"></script>
+<script defer src="words.js"></script>
+<script defer src="web.js"></script>
+<script defer src="links-known.js"></script>
+<script defer src="links.js"></script>
+<script defer src="files.js"></script>
+<script defer src="spectro.js"></script>
+<script defer src="codes.js"></script>
+<script defer src="views.js"></script>
+<script defer src="image.js"></script>
+<script defer src="audio.js"></script>
 </head>
 <body>
 <header class="top">
@@ -241,20 +256,6 @@
     <div class="join end"><button type="button" id="magic-go" class="button">Search Again</button><button class="button main">Close</button></div>
   </form>
 </dialog>
-<script src="core.js"></script>
-<script src="app.js"></script>
-<script src="chef.js"></script>
-<script src="chain.js"></script>
-<script src="words.js"></script>
-<script src="web.js"></script>
-<script src="links-known.js"></script>
-<script src="links.js"></script>
-<script src="files.js"></script>
-<script src="spectro.js"></script>
-<script src="codes.js"></script>
-<script src="views.js"></script>
-<script src="image.js"></script>
-<script src="audio.js"></script>
 <div id="drop" class="dropping" hidden><p>Drop it anywhere</p></div>
 </body>
 </html>

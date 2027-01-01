@@ -1,4 +1,4 @@
-// Generated from laser-mirror-solver.jsx by tools/build.js — do not edit.
+// Generated from laser-mirror-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 // Laser Mirror Solver. Draw a grid with lasers, mirrors (two-sided and
 // one-sided), beam splitters, colour filters, portals, walls, targets and

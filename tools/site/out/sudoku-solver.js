@@ -1,4 +1,4 @@
-// Generated from sudoku-solver.jsx by tools/build.js — do not edit.
+// Generated from sudoku-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 // Sudoku Solver: 4×4, 6×6, 9×9 and 16×16 grids, with an optional Diagonal
 // rule (X-Sudoku: both main diagonals hold every value once).
 //

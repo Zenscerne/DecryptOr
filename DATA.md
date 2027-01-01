@@ -21,6 +21,8 @@ Wikipedia's text is licensed CC BY-SA, so this file is
 
 **`internal/words/data/common.bin`**: the 6 million most common of them, made the same way from what `choose.py` picks.
 
+**`internal/words/data/quick.bin`**: the 561,000 most common of those, for answering while the rest is on its way.
+
 **`internal/words/data/lists.bin`**: the anagram word lists. Also CC BY-SA 4.0.
 
 | List | Made from |
@@ -86,4 +88,4 @@ method to choose between similar words.
 **`packed/parts.lzma`**:
 a folder `lib` with React and zxing-wasm; and a folder `chef` with CyberChef's list of operations and its licences.
 
-**`tools/site/out`**: the solvers and web tools of zenscerne.xyz, copied by `tools/site/pack.mjs`.
+**`tools/site/out`**: the solvers, compiled from `tools/site/src` by `tools/site/solvers.mjs`, and the looks they share with zenscerne.xyz.

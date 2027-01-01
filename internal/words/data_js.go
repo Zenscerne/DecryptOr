@@ -21,6 +21,12 @@ func phraseIndex() (*index, error) {
 // UseLists takes the anagram lists.
 func UseLists(b []byte) { readLists(b) }
 
+// UseStored makes a small index the one that is searched.
+func UseStored(b []byte) (err error) {
+	given, err = unpack(b)
+	return err
+}
+
 // A Part is an unpacked part of the index, in a form that can be handed from one
 // worker to another.
 type Part struct {

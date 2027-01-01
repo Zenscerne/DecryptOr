@@ -3,20 +3,24 @@
 // The words are downloaded the first time that one of these pages is opened.
 let wordsReady, wordsLoaded = false, wordList = "common";
 try { if (localStorage.getItem("words") === "full") wordList = "full"; } catch {}
+const LANGUAGES = [["english", "English"], ["obscure", "English + obscure words"], ["german", "Deutsch (German)"], ["spanish", "Español (Spanish)"], ["esperanto", "Esperanto"], ["french", "Français (French)"],
+  ["italian", "Italiano (Italian)"], ["latin", "Latin"], ["dutch", "Nederlands (Dutch)"], ["portuguese", "Português (Portuguese)"], ["swedish", "Svenska (Swedish)"], ["names", "Names only"]];
+$("a-language").replaceChildren(...LANGUAGES.map(([value, textContent]) => el("option", { value, textContent })));
+// The commonest phrases come first, and the whole list follows when they are ready.
+let waiting = 0;
+const bars = document.querySelectorAll(".loading"), showBars = () => { for (const b of bars) b.hidden = wordsLoaded || !waiting; };
 function getWords() {
   return wordsReady ||= (async () => {
-    const bars = document.querySelectorAll(".loading"), show = (got, done) => { for (const b of bars) { b.hidden = false; b.firstChild.textContent = got < 1 ? "Downloading the word list" : "Unpacking the word list"; b.lastChild.value = got * .5 + done * .5; } };
+    const show = (got, done) => { for (const b of bars) { b.firstChild.textContent = got < 1 ? "Downloading the whole word list" : "Unpacking the whole word list"; b.lastChild.value = got * .5 + done * .5; } };
     show(0, 0);
-    try { await Engine.loadWords(wordList, show); } finally { for (const b of bars) b.hidden = true; }
-    const r = await (await api("words")).json(), language = $("a-language").value;
-    $("a-language").replaceChildren(...r.languages.map(l => el("option", { value: l.id, textContent: l.name })));
-    if (language) $("a-language").value = language;
-    wordsLoaded = true;
-    for (const f of finders) if (!f.asked) f.hint(r.size);
-    return r;
-  })().catch(e => { wordsReady = null; say(e.message, true); throw e; });
+    await Engine.loadQuick().catch(() => {});
+    await Engine.loadWords(wordList, show);
+    wordsLoaded = true; showBars();
+  })().catch(e => { wordsReady = null; throw e; });
 }
 const warmWords = () => getWords().catch(() => {});
+// Whoever stays on another page for a moment finds the first words ready here.
+const spare = () => { if (!coarse && !navigator.connection?.saveData) setTimeout(() => Engine.loadQuick().catch(() => {}), 2500); };
 // The three kinds of search share a page.
 const modes = document.querySelectorAll(".modes button");
 for (const name of ["pattern", "regex", "anagram"]) shown[name] = () => {
@@ -32,7 +36,7 @@ for (const box of document.querySelectorAll("[name=list]")) {
     if (!box.checked) return;
     wordList = box.value; wordsReady = null; wordsLoaded = false;
     try { localStorage.setItem("words", wordList); } catch {}
-    patterns.stop(); warmWords().then(() => { if (wordsLoaded && patterns.asked) patterns.run(); });
+    patterns.stop(); patterns.hint(); warmWords().then(() => { if (wordsLoaded && patterns.asked) patterns.run(); });
   };
 }
 
@@ -43,7 +47,7 @@ function finder(name, { ask, draw, summary, hint, text = x => x }) {
   const box = $(name + "-found"), form = $(name + "-form"), button = form.querySelector(".main"), label = button.textContent;
   const f = { asked: false, items: [], job: null, max: 100 };
   const say2 = t => $(name + "-count").textContent = t;
-  f.hint = size => box.replaceChildren(el("p", { className: "hint", textContent: hint(size) }));
+  f.hint = () => { if (!f.asked) box.replaceChildren(el("p", { className: "hint", textContent: hint() })); };
   let list, drawn = 0;
   const more = () => {
     const next = f.items.slice(drawn, drawn + CHUNK);
@@ -57,20 +61,37 @@ function finder(name, { ask, draw, summary, hint, text = x => x }) {
     const q = ask(); f.last = JSON.stringify(q); if (!q) { form.querySelector("input").focus(); return; }
     const job = f.job = new AbortController(), keep = max > f.max && f.items.length;
     f.max = max; f.asked = true;
-    const slow = setTimeout(() => { if (f.job === job) { button.textContent = "Stop"; button.classList.add("busy"); say2(wordsLoaded ? "Searching…" : "Getting the words ready…"); } }, 250);
-    try {
-      await getWords();
-      if (f.job !== job) return;
-      const r = await (await api(name, { max, ...q }, job.signal)).json();
-      const at = keep ? box.scrollTop : 0;
+    const slow = setTimeout(() => { if (f.job === job) { button.textContent = "Stop"; button.classList.add("busy"); if (!drew) say2("Searching…"); } }, 250);
+    let drew = false;
+    const draws = (r, note) => {
+      const at = keep || drew ? box.scrollTop : 0;
+      drew = true;
       f.items = r.matches || r.spans || r.lines; drawn = 0;
       list = el("ol", { className: "matches " + name });
       box.replaceChildren(f.items.length ? list : el("p", { className: "hint", textContent: r.cut ? "Nothing found before the time ran out. Try a tighter pattern." : "Nothing fits." }));
-      if (f.items.length) do more(); while (keep && drawn < f.items.length && box.scrollHeight < at + box.clientHeight + 400);
+      if (f.items.length) do more(); while (at && drawn < f.items.length && box.scrollHeight < at + box.clientHeight + 400);
       box.scrollTop = at;
-      say2(summary(r, f.items.length, max));
-      if ($(name + "-more")) $(name + "-more").hidden = !r.more;
+      say2(note || summary(r, f.items.length, max));
+      if ($(name + "-more")) $(name + "-more").hidden = !r.more || !!note;
       $(name + "-copy").hidden = !f.items.length;
+    };
+    const search = async (extra, lane) => (await api(name, { max, ...q, ...extra }, job.signal, lane)).json();
+    try {
+      if (q.where === "text") { const r = await search({}, "quick"); if (f.job === job) draws(r); return; }
+      if (!wordsLoaded) {
+        await Engine.loadQuick(name === "anagram");
+        if (f.job !== job) return;
+        const r = await search({ quick: true }, "quick"), n = (r.matches || r.lines).length;
+        if (f.job !== job) return;
+        // The commonest phrases are all there, so a full list of them is what the whole list would give.
+        if (r.more && !r.cut && name !== "anagram") { draws(r); return; }
+        if (n) draws(r, `${n.toLocaleString()} so far, looking through the rest…`); else say2("Nothing common fits, looking through the rest…");
+        waiting++; showBars();
+        try { await getWords(); } finally { waiting--; showBars(); }
+        if (f.job !== job) return;
+      }
+      const r = await search();
+      if (f.job === job) draws(r);
     } catch (e) {
       if (e.name === "AbortError") { if (f.job === job || !f.job) say2("Stopped"); return; }
       f.items = []; say2("");
@@ -92,12 +113,11 @@ const drawMatch = (m, i, before) => [
   m.parts > 1 && (!before || before.parts === 1) && el("li", { className: "divide", textContent: "Joined From Separate Phrases" }),
   el("li", {}, pick(m.text, m.parts > 1 ? "quiet" : ""))].filter(Boolean);
 const matchSummary = (r, n) => `${r.more ? "First " : ""}${plural(n, "result", "results")} in ${ms(r)}${r.cut ? ", stopped early" : ""}`;
-const about = n => n ? Math.round(n / 1e5) / 10 + " million" : "millions of";
 
 const patterns = finder("pattern", {
   ask: () => { const pattern = $("pattern-text").value; if (!pattern.trim()) { say("Type a pattern first"); return null; } return { pattern }; },
   draw: drawMatch, text: m => m.text, summary: matchSummary,
-  hint: n => `Searches ${about(n)} words and phrases from Wikipedia and other lists. The most common come first.`,
+  hint: () => `Searches ${wordList === "full" ? "22.8" : "6"} million words and phrases from Wikipedia and other lists. The most common come first.`,
 });
 
 const where = () => document.querySelector("[name=where]:checked").value;
@@ -148,6 +168,7 @@ const anagrams = finder("anagram", {
 $("anagram-options").onchange = () => { if ($("anagram-text").value.trim() && anagrams.asked) anagrams.run(); };
 $("a-include").onkeydown = $("a-exclude").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 const finders = [patterns, regexes, anagrams];
+for (const f of finders) f.hint();
 
 // ---- side lists ----
 const SYMBOLS = [["a", "The letter a"], ["A", "Any letter"], ["C", "Any consonant"], ["V", "Any vowel"], ["_", "Letter or digit"], ["#", "Any digit"], [".", "Anything"], ["-", "Optional space"],

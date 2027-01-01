@@ -4,6 +4,8 @@
 //
 // EACH is how many phrases go into one part of the index. The parts are read side by side.
 //
+//	go run ./tools/words quick IN OUT MANY              the commonest of a list that is already made
+//
 //	go run ./tools/words lists < lists.tsv              list, tab, word, tab, log10 of frequency
 package main
 
@@ -19,6 +21,17 @@ import (
 )
 
 func main() {
+	if os.Args[1] == "quick" {
+		b, err := os.ReadFile(os.Args[2])
+		check(err)
+		many, err := strconv.Atoi(os.Args[4])
+		check(err)
+		q, n, err := words.Quick(b, many)
+		check(err)
+		check(os.WriteFile(os.Args[3], q, 0o644))
+		fmt.Println(n, "phrases,", len(q), "bytes")
+		return
+	}
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(nil, 1<<20)
 	if os.Args[1] == "phrases" {

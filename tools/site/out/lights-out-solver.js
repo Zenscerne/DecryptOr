@@ -1,4 +1,4 @@
-// Generated from lights-out-solver.jsx by tools/build.js — do not edit.
+// Generated from lights-out-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 function _extends() { return _extends = Object.assign ? Object.assign.bind() : function (n) { for (var e = 1; e < arguments.length; e++) { var t = arguments[e]; for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]); } return n; }, _extends.apply(null, arguments); }
 // Lights Out Solver, a generalized Lights Out solver ported from
 // github.com/Zenscerne/Lightseeker (Python/tkinter) to run entirely

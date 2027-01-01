@@ -1,7 +1,7 @@
 "use strict";
 // ---- recordings ----
 const S = { bytes: null, name: "", data: [], rate: 0, n: 0, info: null, song: null, job: 0, tool: "found", view: [0, 1], channel: "all", low: 0, high: 0, gain: 0, detail: 2048, log: false, range: 85, even: false, look: "heat", speed: 1, back: false };
-const STOOLS = [["found", "Found"], ["view", "Spectrogram"], ["sides", "Left and Right"], ["bits", "Low Bits"], ["notes", "Notes"]];
+const STOOLS = [["found", "Found"], ["view", "Spectrogram"], ["sides", "Left and Right"], ["bits", "Hidden Data"], ["notes", "Notes"]];
 $("s-tools").append(...STOOLS.map(([k, name]) => el("label", {}, el("input", { type: "radio", name: "s-tool", value: k, checked: k === "found", onchange: () => useSound(k) }), el("span", { textContent: name }))));
 const spanel = $("s-panel"), scanvas = $("s-canvas"), player = new Audio();
 const extOf = n => /\.(\w+)$/.exec(n)?.[1].toLowerCase() || "";
@@ -205,7 +205,7 @@ spanels.sides = () => {
 
 const SB = { from: "all", planes: 1, lowFirst: false, skip: 0 };
 spanels.bits = () => {
-  if (!S.info?.exact) { spanel.replaceChildren(el("h2", { textContent: "Low Bits" }), el("p", { className: "hint", textContent: "Only WAV, AIFF and FLAC files keep the lowest bits. Other kinds throw them away." })); return; }
+  if (!S.info?.exact) { spanel.replaceChildren(el("h2", { textContent: "Hidden Data" }), el("p", { className: "hint", textContent: "Only WAV, AIFF and FLAC files keep the lowest bits. Other kinds throw them away." })); return; }
   const out = el("div"); let last = 0;
   const go = async () => {
     const mine = ++last, ch = { all: "rgba".slice(0, Math.min(4, S.data.length)), left: "r", right: "g", bytes: "bytes" }[SB.from], planes = Array.from({ length: SB.planes }, (_, i) => SB.planes - 1 - i), options = { bits: { channels: ch, planes, lowFirst: SB.lowFirst, skip: SB.skip } };
@@ -215,7 +215,7 @@ spanels.bits = () => {
     out.replaceChildren(info.kind ? el("p", { className: "good", textContent: `This starts like a ${info.kind}.` }) : "", el("pre", { className: "dump", textContent: new TextDecoder("latin1").decode(d.subarray(0, 1600)).replace(/[^\x20-\x7e\n]/g, "·") }),
       el("p", { className: "card-links" }, clean && small("Decode", () => decodeThis(clean)), clean && small("Copy", () => copy(clean, "Text")), small("Open", async () => openBytes(await all(), "low-bits." + (info.ext || "bin"))), small("Save", async () => saveFile(await all(), "low-bits." + (info.ext || "bin")))));
   };
-  spanel.replaceChildren(el("h2", { textContent: "Low Bits" }), field("Take From", pickOne([["all", S.data.length > 1 ? "All channels in turn" : "Each sample"], ...(S.data.length > 1 ? [["left", "Left"], ["right", "Right"]] : []), ["bytes", "Every byte of the file's samples"]], SB.from, v => { SB.from = v; go(); })),
+  spanel.replaceChildren(el("h2", { textContent: "Hidden Data" }), field("Take From", pickOne([["all", S.data.length > 1 ? "All channels in turn" : "Each sample"], ...(S.data.length > 1 ? [["left", "Left"], ["right", "Right"]] : []), ["bytes", "Every byte of the file's samples"]], SB.from, v => { SB.from = v; go(); })),
     slide("Bits from Each", 1, 8, 1, SB.planes, v => { SB.planes = v; go(); }), field("First Bit Is", choices([[false, "Highest"], [true, "Lowest"]], SB.lowFirst, v => { SB.lowFirst = v; go(); }, "First bit")), field("Skip Bits", el("input", { type: "number", min: 0, value: SB.skip, oninput: e => { SB.skip = Math.max(0, +e.target.value || 0); go(); } })), out);
   go();
 };

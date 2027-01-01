@@ -13,3 +13,4 @@ of memory.
 The last number is how many phrases go into one part of the index. The parts are unpacked side
 by side, one on each processor core. `common.bin` is made the same
 way from `phrases.tsv` after sorting it, with 1496000 as the last number.
+`quick.bin` is made from it: `go run ./tools/words quick internal/words/data/common.bin internal/words/data/quick.bin 600000`.

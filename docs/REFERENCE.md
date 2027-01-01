@@ -134,7 +134,7 @@ The other tools are for doing it by hand:
   colours laid over each other, the contrast turned up, random colours and more. Any of them can be searched for
   codes or text
 - **Two Pictures** lays a second picture over the first, for two that look the same or two of noise
-- **Low Bits** reads the bits as data
+- **Hidden Data** reads the bits as data
 - **Passwords** tries many at once, one on each line
 - **Symbols**, **QR Repair** with a grid you can paint on, **Stereogram** and **Edit**
 
@@ -179,9 +179,11 @@ MIDI files show their notes, note numbers, lengths, loudness and hidden text.
 
 ## Word Tools
 
-Nothing is sent anywhere: the words are downloaded once, when you first open one of these, and searched on
-your device. There are two lists. The usual one has the 6 million most common words and phrases
-and is 19 MB. **Word List** under Nutrimatic switches to all 22.8 million, which is 58 MB, takes about
+Nothing is sent anywhere: the words are downloaded once, saved by the browser, and searched on your device.
+The 561,000 most common phrases come first, in 1.4 MB, and answer while the rest is still on its way. If more than
+100 of them fit, that is the same answer as from the whole list. Otherwise the whole list adds to it when it is ready.
+
+There are two whole lists. The usual one has the 6 million most common words and phrases and is 19 MB. **Word List** under Nutrimatic switches to all 22.8 million, which is 58 MB, takes about
 650 MB of memory and is best left to a computer.
 
 ![The Nutrimatic page listing phrases that fit "t__ g____ g_____", with "the great gatsby" first](words.png)
@@ -250,8 +252,15 @@ DecryptOr was faster on all 21, and 71 to 99 of each 100 results were the same. 
 for `<iamlordvoldemort>`: DecryptOr found 68 in 9 seconds before it reached its limit, and Nutrimatic
 35 in the 60 seconds it was given.
 
-In a browser on that computer, the usual list is ready about 6 seconds after opening the page and the full one
-after 10, and sooner with more cores.
+In a browser on that computer, with a 50 Mbps connection:
+
+| | First visit | Later visits |
+|---|---|---|
+| The page can be used | 0.3 s | 0.2 s |
+| First results, from the most common phrases | 1.6 s | 1.0 s |
+| Results from all 6 million | 7 s | 5 s |
+
+After that, a search takes only as long as in the table above. More cores make the last row shorter.
 
 Use Nutrimatic for anything after 2017.
 
@@ -470,7 +479,11 @@ To add an encoding, write a decoder and add one line to `Encodings` in
 search doesn't hold up the rest. `web/core.js` starts them and hands them their work. The parts of the word
 list are unpacked by several workers side by side.
 
-The solvers come from [zenscerne.xyz](https://zenscerne.xyz/tools). To update them after changing that website, run `node tools/site/pack.mjs PATH/TO/Personal-Website tools/site/out`.
+Each kind of worker has a program of its own (`engine-text.bin`, `engine-files.bin` and `engine-words.bin`), made from
+`cmd/engine` with a build tag that leaves out the rest, so that a page only waits for what it uses.
+
+The solvers are in `tools/site/src`. After changing one, run `npm install --no-save @babel/standalone@7.29.0` and
+`node tools/site/solvers.mjs`.
 
 ### Larger Data
 

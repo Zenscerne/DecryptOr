@@ -1,3 +1,5 @@
+//go:build !onlywords && !onlytext
+
 package engine
 
 import (
@@ -9,6 +11,12 @@ import (
 	"decryptor/internal/sound"
 	"decryptor/internal/stego"
 )
+
+func init() {
+	add(map[string]func(*Reply, *Request){
+		"sound/open": soundOpen, "sound/about": soundAbout, "sound/report": soundReport, "sound/bits": soundBits,
+	})
+}
 
 func soundOpen(w *Reply, r *Request) {
 	_, b, ok := readFile(w, r)

@@ -1,4 +1,4 @@
-// Generated from loopover-solver.jsx by tools/build.js — do not edit.
+// Generated from loopover-solver.jsx by tools/site/solvers.mjs. Don't edit it.
 // Loopover Solver: finds a move sequence that solves any reachable Loopover
 // grid.
 //

@@ -74,7 +74,7 @@ func Find(pattern string, lim Limits) (Found, error) {
 	if err != nil {
 		return Found{}, err
 	}
-	s := &searcher{x: x, m: m, join: true}
+	s := &searcher{x: x, m: m, join: !lim.Known}
 	f := s.run(id, lim)
 	if s.count > maxSteps/20 {
 		s.streams = nil

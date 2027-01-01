@@ -1,7 +1,7 @@
 "use strict";
 // ---- pictures ----
 const I = { bytes: null, name: "", pix: null, w: 0, h: 0, info: null, past: [], tool: "found", zoom: 0, x: 0, y: 0, job: 0 };
-const TOOLS = [["found", "Found"], ["views", "Views"], ["bits", "Low Bits"], ["keys", "Passwords"], ["symbols", "Symbols"], ["qr", "QR Repair"], ["stereo", "Stereogram"], ["two", "Two Pictures"], ["edit", "Edit"]];
+const TOOLS = [["found", "Found"], ["views", "Views"], ["bits", "Hidden Data"], ["keys", "Passwords"], ["symbols", "Symbols"], ["qr", "QR Repair"], ["stereo", "Stereogram"], ["two", "Two Pictures"], ["edit", "Edit"]];
 $("i-tools").append(...TOOLS.map(([k, name]) => el("label", {}, el("input", { type: "radio", name: "i-tool", value: k, checked: k === "found", onchange: () => useTool(k) }), el("span", { textContent: name }))));
 const panel = $("i-panel"), icanvas = $("i-canvas");
 let shownPix = null; // what the canvas shows, when that isn't the picture itself
@@ -172,7 +172,7 @@ const codeCard = c => card({ title: codeName(c.format) + (c.where ? " " + c.wher
 function viewCard(c) {
   const k = Math.min(1, 340 / I.w, 260 / I.h), w = Math.max(1, Math.round(I.w * k)), h = Math.max(1, Math.round(I.h * k)), pix = Views.byId[c.id].make(I.pix, I.w, I.h), pic = el("canvas", { width: w, height: h, title: c.name });
   pic.getContext("2d").putImageData(new ImageData(k < 1 ? Views.small(pix, I.w, I.h, w, h) : pix, w, h), 0, 0);
-  const e = card({ title: c.title, note: c.note, rows: c.rows, look: true, more: [small("Open in Views", () => { V.id = c.id; pickTool("views"); }), ...(/data/.test(c.note) ? [small("Open in Low Bits", () => { const [, ch, bit] = c.id; for (const x of "rgba") B.on[x] = x === "rgba"[ch] ? [+bit] : []; pickTool("bits"); })] : [])] });
+  const e = card({ title: c.title, note: c.note, rows: c.rows, look: true, more: [small("Open in Views", () => { V.id = c.id; pickTool("views"); }), ...(/data/.test(c.note) ? [small("Open in Hidden Data", () => { const [, ch, bit] = c.id; for (const x of "rgba") B.on[x] = x === "rgba"[ch] ? [+bit] : []; pickTool("bits"); })] : [])] });
   e.insertBefore(pic, e.lastChild); return e;
 }
 // textIn reads printed letters. What it isn't sure of is mostly not text at all.
@@ -261,7 +261,7 @@ panels.bits = () => {
   };
   const grid = el("table", { className: "bitgrid" }, el("tr", {}, el("th"), ...[7, 6, 5, 4, 3, 2, 1, 0].map(b => el("th", { textContent: b }))), ...[["r", "Red"], ["g", "Green"], ["b", "Blue"], ["a", "Alpha"]].map(([c, name]) =>
     el("tr", {}, el("th", { textContent: name }), ...[7, 6, 5, 4, 3, 2, 1, 0].map(b => el("td", {}, el("input", { type: "checkbox", "aria-label": `${name} bit ${b}`, checked: B.on[c].includes(b), onchange: e => { B.on[c] = e.target.checked ? [...B.on[c], b] : B.on[c].filter(x => x !== b); go(); } }))))));
-  panel.replaceChildren(el("h2", { textContent: "Low Bits" }), grid,
+  panel.replaceChildren(el("h2", { textContent: "Hidden Data" }), grid,
     field("Order of Colours", pickOne(["rgb", "rbg", "grb", "gbr", "brg", "bgr"].map(o => [o, o.toUpperCase()]), B.order, v => { B.order = v; go(); })),
     field("Read", choices([[false, "Rows"], [true, "Columns"]], B.down, v => { B.down = v; go(); }, "Read")),
     field("First Bit Is", choices([[false, "Highest"], [true, "Lowest"]], B.lowFirst, v => { B.lowFirst = v; go(); }, "First bit")),

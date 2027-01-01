@@ -24,9 +24,10 @@ type Found struct {
 
 // Limits says when to give up.
 type Limits struct {
-	Max  int
-	Time time.Duration
-	Stop func() bool
+	Max   int
+	Time  time.Duration
+	Stop  func() bool
+	Known bool // only phrases that are known, and none that are joined
 }
 
 func (l *Limits) fill() {

@@ -1,3 +1,5 @@
+//go:build !onlytext && !onlyfiles
+
 package engine
 
 import (
@@ -8,10 +10,17 @@ import (
 	"decryptor/internal/words"
 )
 
+func init() {
+	add(map[string]func(*Reply, *Request){
+		"words": ready, "pattern": search("pattern"), "regex": search("regex"), "anagram": search("anagram"),
+	})
+}
+
 type wordsRequest struct {
 	Pattern string `json:"pattern"`
 	Text    string `json:"text"`
 	Max     int    `json:"max"`
+	Quick   bool   `json:"quick"` // ahead of the whole list, so nothing is joined
 
 	Where        string `json:"where"` // phrases, words or text
 	IgnoreSpaces bool   `json:"ignoreSpaces"`
@@ -35,7 +44,7 @@ func search(kind string) func(*Reply, *Request) {
 			w.Fail("couldn't read that")
 			return
 		}
-		lim := words.Limits{Max: min(max(q.Max, 1), 250_000), Time: 20 * time.Second, Stop: stopWith(r.Ctx)}
+		lim := words.Limits{Max: min(max(q.Max, 1), 250_000), Time: 20 * time.Second, Stop: stopWith(r.Ctx), Known: q.Quick}
 		start := time.Now()
 		out, err := q.answer(kind, lim)
 		if err != nil {
